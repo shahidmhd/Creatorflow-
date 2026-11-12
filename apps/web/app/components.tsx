@@ -113,7 +113,9 @@ export function PublicNav() {
           ))}
         </nav>
         <div className="flex items-center gap-3">
+          {/* Header theme toggle commented out - light theme enforced for now:
           <ThemeToggle />
+          */}
 
           {/* Brand Sign In */}
           <div className="relative hidden sm:block" ref={brandRef}>

@@ -35,8 +35,10 @@ export function WorkflowStepCards() {
               {/* Video Player Box: Real Long-Form Podcast Video */}
               <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-neutral-950 shadow-inner group">
                 <img
-                  src="/step1_podcast_long.jpg"
+                  src="/step1_podcast_long.webp"
                   alt="Podcast long-form video interview"
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover opacity-90 transition-transform duration-500 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-black/25" />
@@ -90,8 +92,10 @@ export function WorkflowStepCards() {
               {/* Vertical Short Frame: Editor actively cutting clip into reel */}
               <div className="relative w-44 mx-auto aspect-[9/13.5] rounded-2xl overflow-hidden shadow-lg border border-purple-200/50 dark:border-purple-900/30 bg-neutral-950">
                 <img
-                  src="/step2_editor_cutting.jpg"
+                  src="/step2_editor_cutting.webp"
                   alt="Editor cutting clips to short reels"
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover"
                 />
 
@@ -145,8 +149,10 @@ export function WorkflowStepCards() {
               {/* Payout Screen Image Visual */}
               <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-neutral-950 shadow-inner group mb-3">
                 <img
-                  src="/step3_payout_escrow.jpg"
+                  src="/step3_payout_escrow.webp"
                   alt="Verified escrow payout"
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />

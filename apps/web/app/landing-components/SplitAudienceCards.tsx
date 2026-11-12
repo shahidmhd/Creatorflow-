@@ -124,8 +124,10 @@ export function SplitAudienceCards() {
               {/* Editor Working Photo with Lavender Circular Backdrop */}
               <div className="relative w-40 sm:w-48 aspect-square rounded-2xl overflow-hidden shadow-lg border border-purple-200/50 dark:border-purple-900/30 bg-neutral-900 self-end">
                 <img
-                  src="/editor_laptop.jpg"
+                  src="/editor_laptop.webp"
                   alt="Editor working on laptop"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover object-center"
                 />
               </div>

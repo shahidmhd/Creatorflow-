@@ -123,10 +123,12 @@ export function HeroSectionExact() {
               <div className="relative z-10 h-[92%] w-[88%] overflow-hidden rounded-[38px] border border-white/40 bg-neutral-900 shadow-xl dark:border-white/10">
 
                 <img
-                  src="/hero_podcaster.jpg"
+                  src="/hero_podcaster.webp"
                   alt="Creator podcasting with microphone"
                   className="h-full w-full object-cover object-top"
                   draggable={false}
+                  // @ts-ignore
+                  fetchPriority="high"
                 />
 
               </div>
@@ -157,10 +159,12 @@ export function HeroSectionExact() {
                 <div className="relative h-full w-full overflow-hidden rounded-[26px] bg-black">
 
                   <img
-                    src="/phone_concert.jpg"
+                    src="/phone_concert.webp"
                     alt="Viral concert short clip"
                     className="h-full w-full object-cover"
                     draggable={false}
+                    // @ts-ignore
+                    fetchPriority="high"
                   />
 
                   {/* Music Icon */}

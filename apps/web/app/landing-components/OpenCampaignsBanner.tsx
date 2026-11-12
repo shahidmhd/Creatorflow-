@@ -63,8 +63,10 @@ export function OpenCampaignsBanner() {
           {/* Card 1: Podcaster */}
           <div className="w-28 sm:w-36 lg:w-40 aspect-square rounded-2xl overflow-hidden border-2 border-white/20 shadow-2xl transform -rotate-6 hover:-rotate-3 transition duration-300 bg-neutral-900 shrink-0">
             <img
-              src="/campaign_thumb_1.jpg"
+              src="/campaign_thumb_1.webp"
               alt="Podcast Campaign"
+              loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover"
             />
           </div>
@@ -72,8 +74,10 @@ export function OpenCampaignsBanner() {
           {/* Card 2: Creator Woman */}
           <div className="w-28 sm:w-36 lg:w-40 aspect-square rounded-2xl overflow-hidden border-2 border-white/20 shadow-2xl transform -rotate-2 -ml-8 sm:-ml-10 z-10 hover:rotate-0 transition duration-300 bg-neutral-900 shrink-0">
             <img
-              src="/campaign_thumb_2.jpg"
+              src="/campaign_thumb_2.webp"
               alt="Creator Portrait Campaign"
+              loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover"
             />
           </div>
@@ -81,8 +85,10 @@ export function OpenCampaignsBanner() {
           {/* Card 3: Architecture */}
           <div className="w-28 sm:w-36 lg:w-40 aspect-square rounded-2xl overflow-hidden border-2 border-white/20 shadow-2xl transform rotate-3 -ml-8 sm:-ml-10 z-20 hover:rotate-1 transition duration-300 bg-neutral-900 shrink-0">
             <img
-              src="/campaign_thumb_3.jpg"
+              src="/campaign_thumb_3.webp"
               alt="Travel & Culture Campaign"
+              loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover"
             />
           </div>
@@ -90,8 +96,10 @@ export function OpenCampaignsBanner() {
           {/* Card 4: Food Bowl */}
           <div className="w-28 sm:w-36 lg:w-40 aspect-square rounded-2xl overflow-hidden border-2 border-white/20 shadow-2xl transform rotate-6 -ml-8 sm:-ml-10 z-30 hover:rotate-4 transition duration-300 bg-neutral-900 shrink-0">
             <img
-              src="/campaign_thumb_4.jpg"
+              src="/campaign_thumb_4.webp"
               alt="Food & Lifestyle Campaign"
+              loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover"
             />
           </div>

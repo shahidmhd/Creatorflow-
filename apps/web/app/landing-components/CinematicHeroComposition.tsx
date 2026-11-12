@@ -165,12 +165,12 @@ export function CinematicHeroComposition() {
           {/* 3x2 Grid of 9:16 Vertical Clips */}
           <div className="grid grid-cols-3 gap-1.5 xl:gap-2">
             {[
-              { img: "/hero_short_clip_1.jpg", duration: "0:28" },
-              { img: "/hero_short_clip_2.jpg", duration: "0:42" },
-              { img: "/hero_podcast_main.jpg", duration: "0:36" },
-              { img: "/hero_short_clip_2.jpg", duration: "0:45" },
-              { img: "/hero_podcast_main.jpg", duration: "0:45" },
-              { img: "/hero_short_clip_1.jpg", duration: "0:45" },
+              { img: "/hero_short_clip_1.webp", duration: "0:28" },
+              { img: "/hero_short_clip_2.webp", duration: "0:42" },
+              { img: "/hero_podcast_main.webp", duration: "0:36" },
+              { img: "/hero_short_clip_2.webp", duration: "0:45" },
+              { img: "/hero_podcast_main.webp", duration: "0:45" },
+              { img: "/hero_short_clip_1.webp", duration: "0:45" },
             ].map((clip, i) => (
               <div
                 key={i}
@@ -344,7 +344,7 @@ export function CinematicHeroComposition() {
                   className="relative h-full flex-1 overflow-hidden rounded bg-neutral-800 border border-neutral-700/60"
                 >
                   <img
-                    src="/hero_podcast_main.jpg"
+                    src="/hero_podcast_main.webp"
                     alt="Timeline frame"
                     className="h-full w-full object-cover opacity-70"
                   />
@@ -470,7 +470,7 @@ export function CinematicHeroComposition() {
             {/* 16:9 Video Viewport */}
             <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-neutral-950 border border-neutral-200/50 dark:border-white/10 shadow-inner group">
               <img
-                src="/hero_podcast_main.jpg"
+                src="/hero_podcast_main.webp"
                 alt="Long-form podcast video stream"
                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-102"
               />
@@ -536,7 +536,7 @@ export function CinematicHeroComposition() {
                   }`}
                 >
                   <img
-                    src="/hero_podcast_main.jpg"
+                    src="/hero_podcast_main.webp"
                     alt={`Scrubber thumb ${idx}`}
                     className="h-full w-full object-cover"
                   />
@@ -657,7 +657,7 @@ export function CinematicHeroComposition() {
 
           <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-neutral-950">
             <img
-              src="/hero_podcast_main.jpg"
+              src="/hero_podcast_main.webp"
               alt="Podcast still"
               className="h-full w-full object-cover"
             />
@@ -681,9 +681,9 @@ export function CinematicHeroComposition() {
             </div>
             <div className="grid grid-cols-3 gap-2">
               {[
-                { img: "/hero_short_clip_1.jpg", duration: "0:28" },
-                { img: "/hero_short_clip_2.jpg", duration: "0:42" },
-                { img: "/hero_podcast_main.jpg", duration: "0:36" },
+                { img: "/hero_short_clip_1.webp", duration: "0:28" },
+                { img: "/hero_short_clip_2.webp", duration: "0:42" },
+                { img: "/hero_podcast_main.webp", duration: "0:36" },
               ].map((clip, i) => (
                 <div key={i} className="relative aspect-[9/16] overflow-hidden rounded-lg bg-neutral-950">
                   <img src={clip.img} alt="Clip" className="h-full w-full object-cover" />

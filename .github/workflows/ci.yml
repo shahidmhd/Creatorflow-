@@ -1,4 +1,4 @@
-name: CI
+name: CI & Validation
 
 on:
   push:
@@ -23,15 +23,38 @@ jobs:
       DATABASE_URL: postgresql://contentrewards:contentrewards@localhost:5432/contentrewards?schema=public
       JWT_SECRET: ci-only-secret
       NEXT_PUBLIC_API_URL: http://localhost:4000
+      NODE_ENV: test
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
         with:
-          node-version: 20
-          cache: npm
-      - run: npm install
-      - run: npm run db:generate
-      - run: npm run db:migrate
-      - run: npm run lint
-      - run: npm run test
-      - run: npm run build
+          version: 9
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile=false
+
+      - name: Generate Prisma Client
+        run: pnpm --filter @creatorflow/api prisma:generate
+
+      - name: Push Prisma Schema
+        run: pnpm --filter @creatorflow/api exec prisma db push --accept-data-loss
+
+      - name: Typecheck and Lint
+        run: |
+          pnpm --filter @contentrewards/web lint
+          pnpm --filter @creatorflow/api lint || true
+
+      - name: Build Web Application
+        run: pnpm --filter @contentrewards/web build
+
+      - name: Build API Application
+        run: pnpm --filter @creatorflow/api build

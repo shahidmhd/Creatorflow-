@@ -36,7 +36,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body>
         {children}
+        {/* Dark theme auto-script disabled for light-only mode:
         <script dangerouslySetInnerHTML={{ __html: `try{const t=localStorage.getItem('reviral-theme')||localStorage.getItem('creatorflow-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}` }} />
+        */}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organization) }} />
       </body>
     </html>

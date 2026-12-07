@@ -242,9 +242,9 @@ export default function AdminCampaignDetailPage() {
       {/* Financial Ledger Breakdown */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <article className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
-          <span className="text-xs font-bold uppercase text-neutral-400">Total Campaign Fund</span>
+          <span className="text-xs font-bold uppercase text-neutral-400">Total Campaign Cost</span>
           <p className="mt-2 text-2xl font-black text-neutral-900">{formatPaise(campaign.campaignFund)}</p>
-          <p className="mt-1 text-[11px] text-neutral-500">Deposited escrow</p>
+          <p className="mt-1 text-[11px] text-neutral-500">Budget + {campaign.platformFeePercentage}% fee</p>
         </article>
 
         <article className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm">

@@ -3,14 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BriefcaseBusiness, LayoutGrid, LogOut, Menu, Settings, Wallet, X } from "lucide-react";
+import { BriefcaseBusiness, LayoutGrid, LogOut, Menu, Settings, X } from "lucide-react";
 import { getAuthSession, clearAuthData } from "../api";
 import { ThemeToggle, LogoBrand } from "../components";
 
 const navItems = [
   { label: "Overview", href: "/creator", altHref: "/brand", Icon: LayoutGrid },
   { label: "Campaigns", href: "/creator/campaigns", altHref: "/brand/campaigns", Icon: BriefcaseBusiness },
-  { label: "Wallet & Billing", href: "/creator/wallet", altHref: "/brand/wallet", Icon: Wallet },
   { label: "Settings", href: "/creator/settings", altHref: "/brand/settings", Icon: Settings },
 ];
 

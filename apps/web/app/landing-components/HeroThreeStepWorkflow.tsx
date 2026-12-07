@@ -173,7 +173,7 @@ export function HeroThreeStepWorkflow() {
               <h3 className="text-sm font-black text-neutral-900 dark:text-white">Pay for Views & Earn</h3>
             </div>
             <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#01173b] dark:text-[#e5e7eb]">
-              <ShieldCheck size={12} className="text-[#01173b] dark:text-sky-300" /> Escrow Protected
+              <ShieldCheck size={12} className="text-[#01173b] dark:text-sky-300" /> Verified Views
             </span>
           </div>
 
@@ -191,12 +191,12 @@ export function HeroThreeStepWorkflow() {
               </div>
             </div>
 
-            {/* Escrow Payout Pill */}
+            {/* Payout Pill */}
             <div className="rounded-2xl border border-[#e5e7eb] bg-gradient-to-br from-[#01173b]/5 via-[#e5e7eb]/40 to-white p-4 transition dark:border-white/10 dark:from-[#01173b]/30 dark:via-black/40 dark:to-white/5">
               <div className="flex items-center justify-between">
                 <div>
                   <span className="flex items-center gap-1.5 text-[11px] font-bold text-[#01173b] dark:text-[#e5e7eb]">
-                    <CheckCircle2 size={13} className="text-[#01173b] dark:text-sky-300" /> Escrow Payout Credited
+                    <CheckCircle2 size={13} className="text-[#01173b] dark:text-sky-300" /> Paid via UPI
                   </span>
                   <p className="mt-1 text-2xl font-black text-[#01173b] dark:text-white">
                     ₹18,500
@@ -207,7 +207,7 @@ export function HeroThreeStepWorkflow() {
                 </div>
               </div>
               <p className="mt-2 text-[10px] font-semibold text-neutral-600 dark:text-[#e5e7eb]/80">
-                85% paid directly to editor wallet • 15% platform cut
+                Settled directly to editor UPI ID upon view verification
               </p>
             </div>
           </div>

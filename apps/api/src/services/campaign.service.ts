@@ -4,7 +4,6 @@ import { NotFoundError, ForbiddenError, ConflictError } from "../errors";
 import { auditLogService } from "./audit-log.service";
 import { notificationService } from "./notification.service";
 import { earningsCalculationService } from "./earnings-calculation.service";
-import { walletService } from "./wallet.service";
 
 const ALLOWED_TRANSITIONS: Record<CampaignStatus, CampaignStatus[]> = {
   DRAFT: [CampaignStatus.PUBLISHED, CampaignStatus.CANCELLED],
@@ -46,17 +45,7 @@ export const campaignService = {
     const slots = data.editorSlots && data.editorSlots > 0 ? data.editorSlots : 1;
     const feePercentage = data.platformFeePercentage ?? 15;
 
-    // Check creator's wallet balance before creating campaign
-    const wallet = await walletService.getByUserId(creatorId);
-    if (wallet.balance < fund) {
-      const avail = (wallet.balance / 100).toLocaleString("en-IN");
-      const req = (fund / 100).toLocaleString("en-IN");
-      throw new ConflictError(
-        `Insufficient wallet balance. Your available balance is ₹${avail}, but funding this campaign requires ₹${req}. Please add funds to your wallet to launch this campaign.`
-      );
-    }
-
-    // Authoritative calculation of campaign financial pool & editor caps
+    // Authoritative calculation: 100% of entered fund is the editor pool; +15% fee is added on top
     const financials = earningsCalculationService.calculateCampaignFinancials({
       campaignFundMinor: fund,
       platformFeePercentage: feePercentage,
@@ -71,56 +60,37 @@ export const campaignService = {
       if (earningRate <= 0) earningRate = 1;
     }
 
-    // Deduct escrow atomically with campaign creation
-    const campaign = await prisma.$transaction(async (tx) => {
-      const newBalance = wallet.balance - fund;
-      await tx.wallet.update({
-        where: { id: wallet.id },
-        data: { balance: newBalance },
-      });
+    const campaign = await prisma.campaign.create({
+      data: {
+        title: data.title,
+        description: data.description,
+        category: data.category,
+        socialPlatform: data.socialPlatform,
+        videoUrl: data.videoUrl,
+        currency: data.currency ?? "INR",
+        deadline: data.deadline,
+        thumbnail: data.thumbnail,
+        contentRequirements: data.contentRequirements,
+        captionRequirements: data.captionRequirements,
+        hashtagRequirements: data.hashtagRequirements,
+        mentionRequirements: data.mentionRequirements,
+        minimumViews: data.minimumViews ?? 0,
+        minimumEngagement: data.minimumEngagement ?? 0,
+        additionalInstructions: data.additionalInstructions,
+        maxEarn: data.maxEarn ?? financials.maximumEditorEarningMinor,
 
-      await tx.walletTransaction.create({
-        data: {
-          walletId: wallet.id,
-          type: "ADJUSTMENT",
-          amount: -fund,
-          balance: newBalance,
-          description: `Campaign escrow reserved for "${data.title}"`,
-        },
-      });
+        // Core Financial Fields (minor units, e.g. paise)
+        campaignFund: financials.campaignFundMinor,
+        rewardAmount: financials.editorRewardPoolMinor,
+        platformFeePercentage: financials.platformFeePercentage,
+        platformFee: financials.platformFeeMinor,
+        editorRewardPool: financials.editorRewardPoolMinor,
+        editorSlots: financials.editorSlots,
+        maximumEditorEarning: financials.maximumEditorEarningMinor,
+        earningPer1000Views: earningRate,
 
-      return tx.campaign.create({
-        data: {
-          title: data.title,
-          description: data.description,
-          category: data.category,
-          socialPlatform: data.socialPlatform,
-          videoUrl: data.videoUrl,
-          currency: data.currency ?? "INR",
-          deadline: data.deadline,
-          thumbnail: data.thumbnail,
-          contentRequirements: data.contentRequirements,
-          captionRequirements: data.captionRequirements,
-          hashtagRequirements: data.hashtagRequirements,
-          mentionRequirements: data.mentionRequirements,
-          minimumViews: data.minimumViews ?? 0,
-          minimumEngagement: data.minimumEngagement ?? 0,
-          additionalInstructions: data.additionalInstructions,
-          maxEarn: data.maxEarn ?? financials.maximumEditorEarningMinor,
-
-          // Core Financial Fields (minor units, e.g. paise)
-          campaignFund: financials.campaignFundMinor,
-          rewardAmount: financials.campaignFundMinor,
-          platformFeePercentage: financials.platformFeePercentage,
-          platformFee: financials.platformFeeMinor,
-          editorRewardPool: financials.editorRewardPoolMinor,
-          editorSlots: financials.editorSlots,
-          maximumEditorEarning: financials.maximumEditorEarningMinor,
-          earningPer1000Views: earningRate,
-
-          creatorId,
-        },
-      });
+        creatorId,
+      },
     });
 
     await auditLogService.log(creatorId, "CAMPAIGN_CREATED", "Campaign", campaign.id, null, {
@@ -158,7 +128,7 @@ export const campaignService = {
             select: { id: true, editorId: true },
           },
           rewards: {
-            where: { status: "CREDITED" },
+            where: { status: { in: ["APPROVED", "CREDITED"] } },
             select: { grossAmount: true, netAmount: true },
           },
         },
@@ -169,18 +139,17 @@ export const campaignService = {
       prisma.campaign.count({ where }),
     ]);
 
-    // Enhance campaigns with filled and remaining slots count and remaining pool
     const enhanced = campaigns.map((camp) => {
       const approvedCount = camp.applications.length;
       const remainingSlots = Math.max(0, camp.editorSlots - approvedCount);
-      const creditedNet = camp.rewards?.reduce((sum, r) => sum + r.netAmount, 0) || 0;
-      const creditedGross = camp.rewards?.reduce((sum, r) => sum + r.grossAmount, 0) || 0;
+      const earnedNet = camp.rewards?.reduce((sum, r) => sum + r.netAmount, 0) || 0;
+      const disbursedGross = camp.rewards?.reduce((sum, r) => sum + r.grossAmount, 0) || 0;
 
-      const initialFund = camp.campaignFund || camp.rewardAmount;
-      const initialPool = camp.editorRewardPool || Math.floor(initialFund * 0.85);
+      const initialPool = camp.editorRewardPool || camp.rewardAmount;
+      const initialFund = camp.campaignFund || initialPool;
 
-      const editorRewardPoolRemaining = Math.max(0, initialPool - creditedNet);
-      const campaignFundRemaining = Math.max(0, initialFund - creditedGross);
+      const editorRewardPoolRemaining = Math.max(0, initialPool - earnedNet);
+      const campaignFundRemaining = Math.max(0, initialFund - disbursedGross);
 
       return {
         ...camp,
@@ -188,8 +157,8 @@ export const campaignService = {
         remainingSlots,
         editorRewardPoolRemaining,
         campaignFundRemaining,
-        totalPaidNet: creditedNet,
-        totalDisbursedGross: creditedGross,
+        totalPaidNet: earnedNet,
+        totalDisbursedGross: disbursedGross,
       };
     });
 
@@ -207,7 +176,7 @@ export const campaignService = {
           select: { id: true, editorId: true },
         },
         rewards: {
-          where: { status: "CREDITED" },
+          where: { status: { in: ["APPROVED", "CREDITED"] } },
           select: { grossAmount: true, netAmount: true, platformFee: true, verifiedViews: true },
         },
       },
@@ -220,8 +189,8 @@ export const campaignService = {
     const totalPaidNet = campaign.rewards.reduce((sum, r) => sum + r.netAmount, 0);
     const totalDisbursedGross = campaign.rewards.reduce((sum, r) => sum + r.grossAmount, 0);
 
-    const initialFund = campaign.campaignFund || campaign.rewardAmount;
-    const initialPool = campaign.editorRewardPool || Math.floor(initialFund * 0.85);
+    const initialPool = campaign.editorRewardPool || campaign.rewardAmount;
+    const initialFund = campaign.campaignFund || initialPool;
 
     const editorRewardPoolRemaining = Math.max(0, initialPool - totalPaidNet);
     const campaignFundRemaining = Math.max(0, initialFund - totalDisbursedGross);
@@ -274,29 +243,6 @@ export const campaignService = {
     const updated = await prisma.campaign.update({ where: { id }, data: { status: toStatus } });
     await auditLogService.log(actorId, `CAMPAIGN_${toStatus}`, "Campaign", id, { status: campaign.status }, { status: toStatus });
 
-    // When campaign is cancelled, automatically refund unspent escrow back to the creator's wallet
-    if (toStatus === CampaignStatus.CANCELLED && (campaign.campaignFund || campaign.rewardAmount)) {
-      try {
-        const totalFund = campaign.campaignFund || campaign.rewardAmount;
-        const creditedRewards = await prisma.reward.aggregate({
-          where: { campaignId: id, status: "CREDITED" },
-          _sum: { grossAmount: true },
-        });
-        const alreadySpent = creditedRewards._sum.grossAmount || 0;
-        const refundAmount = Math.max(0, totalFund - alreadySpent);
-
-        if (refundAmount > 0) {
-          await walletService.addFunds(
-            campaign.creatorId,
-            refundAmount,
-            `Escrow refund for cancelled campaign "${campaign.title}"`
-          );
-        }
-      } catch (refundErr) {
-        console.error("Failed to process escrow refund for cancelled campaign:", refundErr);
-      }
-    }
-
     return updated;
   },
 
@@ -329,22 +275,16 @@ export const campaignService = {
           },
         },
         rewards: {
-          where: { status: "CREDITED" },
+          where: { status: { in: ["APPROVED", "CREDITED"] } },
           select: {
             grossAmount: true,
             netAmount: true,
+            status: true,
             createdAt: true,
           },
         },
       },
       orderBy: { createdAt: "desc" },
-    });
-
-    const wallet = await prisma.wallet.findUnique({
-      where: { userId: creatorId },
-      include: {
-        transactions: true,
-      },
     });
 
     const pendingSubmissions = await prisma.contentSubmission.findMany({
@@ -392,48 +332,32 @@ export const campaignService = {
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
-    const creditedRewardsThisMonth = campaigns.reduce((acc, c) => {
+    const earnedRewardsThisMonth = campaigns.reduce((acc, c) => {
       const thisMonth = c.rewards.filter((r) => r.createdAt >= startOfMonth);
-      return acc + thisMonth.reduce((rAcc, r) => rAcc + r.grossAmount, 0);
+      return acc + thisMonth.reduce((rAcc, r) => rAcc + r.netAmount, 0);
     }, 0);
 
-    const walletDebitsThisMonth = (wallet?.transactions || [])
-      .filter((t) => t.amount < 0 && t.createdAt >= startOfMonth)
-      .reduce((acc, t) => acc + Math.abs(t.amount), 0);
-
-    const totalSpentThisMonthMinor = creditedRewardsThisMonth > 0 ? creditedRewardsThisMonth : walletDebitsThisMonth;
-    const totalSpentThisMonth = Math.round(totalSpentThisMonthMinor / 100);
+    const totalSpentThisMonth = Math.round(earnedRewardsThisMonth / 100);
 
     const activePoolRemainingMinor = campaigns
       .filter((c) => c.status === CampaignStatus.PUBLISHED)
       .reduce((acc, c) => {
-        const pool = c.editorRewardPool || Math.floor((c.campaignFund || c.rewardAmount || 0) * 0.85);
-        const creditedNet = c.rewards.reduce((rAcc, r) => rAcc + r.netAmount, 0);
-        return acc + Math.max(0, pool - creditedNet);
-      }, 0);
-
-    const activeEscrowRemainingMinor = campaigns
-      .filter((c) => c.status === CampaignStatus.PUBLISHED)
-      .reduce((acc, c) => {
-        const totalFund = c.campaignFund || c.rewardAmount || 0;
-        const creditedGross = c.rewards.reduce((rAcc, r) => rAcc + r.grossAmount, 0);
-        return acc + Math.max(0, totalFund - creditedGross);
+        const pool = c.editorRewardPool || c.rewardAmount || 0;
+        const earnedNet = c.rewards.reduce((rAcc, r) => rAcc + r.netAmount, 0);
+        return acc + Math.max(0, pool - earnedNet);
       }, 0);
 
     const totalDisbursedMinor = campaigns.reduce((acc, c) => {
-      return acc + c.rewards.reduce((rAcc, r) => rAcc + r.grossAmount, 0);
+      return acc + c.rewards.reduce((rAcc, r) => rAcc + r.netAmount, 0);
     }, 0);
 
-    const walletBalance = wallet ? Math.round(wallet.balance / 100) : 0;
     const totalPoolRemaining = Math.round(activePoolRemainingMinor / 100);
 
     return {
       stats: {
         activeCampaigns: activeCampaignsCount,
         totalPoolRemaining,
-        activeEscrowRemaining: Math.round(activeEscrowRemainingMinor / 100),
-        totalDisbursed: Math.round(totalDisbursedMinor / 100),
-        walletBalance,
+        totalEarnedByEditors: Math.round(totalDisbursedMinor / 100),
         totalViewsDelivered,
         totalSpentThisMonth,
         totalApplications,
@@ -441,10 +365,10 @@ export const campaignService = {
       },
       pendingSubmissions,
       recentCampaigns: campaigns.slice(0, 5).map((c) => {
-        const initialFund = c.campaignFund || c.rewardAmount;
-        const initialPool = c.editorRewardPool || Math.floor(initialFund * 0.85);
-        const creditedNet = c.rewards.reduce((rAcc, r) => rAcc + r.netAmount, 0);
-        const creditedGross = c.rewards.reduce((rAcc, r) => rAcc + r.grossAmount, 0);
+        const initialPool = c.editorRewardPool || c.rewardAmount;
+        const initialFund = c.campaignFund || initialPool;
+        const earnedNet = c.rewards.reduce((rAcc, r) => rAcc + r.netAmount, 0);
+        const earnedGross = c.rewards.reduce((rAcc, r) => rAcc + r.grossAmount, 0);
 
         return {
           id: c.id,
@@ -453,12 +377,12 @@ export const campaignService = {
           category: c.category,
           socialPlatform: c.socialPlatform,
           campaignFund: initialFund,
-          campaignFundRemaining: Math.max(0, initialFund - creditedGross),
+          campaignFundRemaining: Math.max(0, initialFund - earnedGross),
           rewardAmount: c.rewardAmount,
           editorRewardPool: initialPool,
-          editorRewardPoolRemaining: Math.max(0, initialPool - creditedNet),
-          totalPaidNet: creditedNet,
-          totalDisbursedGross: creditedGross,
+          editorRewardPoolRemaining: Math.max(0, initialPool - earnedNet),
+          totalPaidNet: earnedNet,
+          totalDisbursedGross: earnedGross,
           deadline: c.deadline,
           _count: c._count,
         };
@@ -467,10 +391,13 @@ export const campaignService = {
   },
 
   async getEditorOverview(editorId: string) {
-    const [wallet, rewards, submissions, publishedPosts, featuredCampaign] = await Promise.all([
-      prisma.wallet.findUnique({
-        where: { userId: editorId },
-        include: { transactions: { orderBy: { createdAt: "desc" }, take: 10 } },
+    const [editorUser, rewards, submissions, publishedPosts, featuredCampaign] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: editorId },
+        select: {
+          phoneNumber: true,
+          editorProfile: { select: { upiId: true } },
+        },
       }),
       prisma.reward.findMany({
         where: { editorId },
@@ -509,7 +436,7 @@ export const campaignService = {
       }),
       prisma.campaign.findFirst({
         where: { status: CampaignStatus.PUBLISHED },
-        orderBy: { campaignFund: "desc" },
+        orderBy: { editorRewardPool: "desc" },
         include: {
           creator: { select: { id: true, name: true, username: true, avatarUrl: true } },
           applications: { where: { status: ApplicationStatus.APPROVED } },
@@ -517,16 +444,18 @@ export const campaignService = {
       }),
     ]);
 
-    const walletBalance = wallet ? Math.round(wallet.balance / 100) : 0;
-
-    // Earned = credited rewards netAmount
+    const approvedRewards = rewards.filter((r) => r.status === "APPROVED");
     const creditedRewards = rewards.filter((r) => r.status === "CREDITED");
-    const totalEarnedMinor = creditedRewards.reduce((sum, r) => sum + r.netAmount, 0);
-    const totalEarned = Math.round(totalEarnedMinor / 100);
-
-    // Pending = pending rewards netAmount
     const pendingRewards = rewards.filter((r) => r.status === "PENDING");
+
+    const awaitingManualPayoutMinor = approvedRewards.reduce((sum, r) => sum + r.netAmount, 0);
+    const paidViaUpiMinor = creditedRewards.reduce((sum, r) => sum + r.netAmount, 0);
+    const totalEarnedMinor = awaitingManualPayoutMinor + paidViaUpiMinor;
     const pendingPayoutsMinor = pendingRewards.reduce((sum, r) => sum + r.netAmount, 0);
+
+    const totalEarned = Math.round(totalEarnedMinor / 100);
+    const awaitingManualPayout = Math.round(awaitingManualPayoutMinor / 100);
+    const paidViaUpi = Math.round(paidViaUpiMinor / 100);
     const pendingPayouts = Math.round(pendingPayoutsMinor / 100);
 
     // Verified views across all verified published posts
@@ -552,7 +481,7 @@ export const campaignService = {
       ? Math.round((approvedSubmissionsCount / totalDecided) * 100)
       : (approvedSubmissionsCount > 0 ? 100 : 0);
 
-    // Dynamic recent activities from real submissions and credited rewards
+    // Dynamic recent activities from real submissions and approved/paid rewards
     const recentActivities: Array<{
       id: string;
       message: string;
@@ -563,15 +492,19 @@ export const campaignService = {
       contentUrl?: string;
     }> = [];
 
-    // Add credited rewards
-    for (const r of creditedRewards) {
+    for (const r of [...creditedRewards, ...approvedRewards]) {
       recentActivities.push({
         id: `reward-${r.id}`,
-        message: `Reward credited: ₹${Math.round(r.netAmount / 100).toLocaleString("en-IN")} for "${r.campaign.title}"`,
+        message:
+          r.status === "CREDITED"
+            ? `Paid via UPI: ₹${Math.round(r.netAmount / 100).toLocaleString("en-IN")} for "${r.campaign.title}"`
+            : `Payout approved (awaiting manual UPI): ₹${Math.round(r.netAmount / 100).toLocaleString("en-IN")} for "${r.campaign.title}"`,
         campaignTitle: r.campaign.title,
-        status: "APPROVED",
+        status: r.status === "CREDITED" ? "APPROVED" : "PENDING",
         amount: Math.round(r.netAmount / 100),
-        time: r.creditedAt ? new Date(r.creditedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "Recently",
+        time: r.creditedAt
+          ? new Date(r.creditedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })
+          : new Date(r.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" }),
         contentUrl: r.publishedPost?.postUrl,
       });
     }
@@ -600,11 +533,9 @@ export const campaignService = {
       });
     }
 
-    // Featured campaign formatting if available
     let featured = null;
     if (featuredCampaign) {
-      const fund = featuredCampaign.campaignFund || featuredCampaign.rewardAmount;
-      const pool = featuredCampaign.editorRewardPool || Math.floor(fund * 0.85);
+      const pool = featuredCampaign.editorRewardPool || featuredCampaign.rewardAmount;
       const approvedCount = featuredCampaign.applications.length;
       const remainingSlots = Math.max(0, featuredCampaign.editorSlots - approvedCount);
       const maxEditorEarning = featuredCampaign.maximumEditorEarning || Math.floor(pool / (featuredCampaign.editorSlots || 1));
@@ -616,8 +547,6 @@ export const campaignService = {
         category: featuredCampaign.category,
         socialPlatform: featuredCampaign.socialPlatform,
         thumbnail: featuredCampaign.thumbnail,
-        campaignFund: fund,
-        editorRewardPool: pool,
         editorSlots: featuredCampaign.editorSlots,
         remainingSlots,
         maximumEditorEarning: Math.round(maxEditorEarning / 100),
@@ -628,14 +557,17 @@ export const campaignService = {
 
     return {
       stats: {
-        walletBalance,
         totalEarned,
+        awaitingManualPayout,
+        paidViaUpi,
         pendingPayouts,
         totalVerifiedViews,
         activeSubmissions: activeSubmissionsCount,
         approvedSubmissions: approvedSubmissionsCount,
         totalSubmissions: submissions.length,
         approvalRate,
+        upiId: editorUser?.editorProfile?.upiId ?? null,
+        phoneNumber: editorUser?.phoneNumber ?? null,
       },
       recentActivities: recentActivities.slice(0, 6),
       featuredCampaign: featured,

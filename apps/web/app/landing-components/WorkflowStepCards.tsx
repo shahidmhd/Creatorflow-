@@ -142,7 +142,7 @@ export function WorkflowStepCards() {
                   </h3>
                 </div>
                 <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                  ESCROW PROTECTED
+                  VERIFIED VIEWS
                 </span>
               </div>
 
@@ -167,7 +167,7 @@ export function WorkflowStepCards() {
                 <div className="flex items-center justify-between text-xs font-bold text-emerald-800 dark:text-emerald-300 mb-1">
                   <span className="flex items-center gap-1">
                     <ShieldCheck size={14} className="text-emerald-600 dark:text-emerald-400" />
-                    Verified Escrow
+                    Verified Payout
                   </span>
                   <span className="flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400">
                     <TrendingUp size={12} />
@@ -183,7 +183,7 @@ export function WorkflowStepCards() {
                   </div>
                 </div>
                 <p className="mt-1.5 text-[11px] font-medium text-emerald-800/80 dark:text-emerald-300/80">
-                  85% paid directly to editor wallet • 15% platform cut
+                  Paid directly to editor UPI upon view verification
                 </p>
               </div>
             </div>

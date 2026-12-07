@@ -23,14 +23,17 @@ import { api } from "@/app/api";
 import { StatusBadge } from "@/app/components";
 
 interface EditorStats {
-  walletBalance: number;
   totalEarned: number;
+  awaitingManualPayout?: number;
+  paidViaUpi?: number;
   pendingPayouts: number;
   totalVerifiedViews: number;
   activeSubmissions: number;
   approvedSubmissions: number;
   totalSubmissions: number;
   approvalRate: number;
+  upiId?: string | null;
+  phoneNumber?: string | null;
 }
 
 interface ActivityItem {
@@ -66,14 +69,17 @@ interface FeaturedCampaign {
 
 export default function EditorOverviewPage() {
   const [stats, setStats] = useState<EditorStats>({
-    walletBalance: 0,
     totalEarned: 0,
+    awaitingManualPayout: 0,
+    paidViaUpi: 0,
     pendingPayouts: 0,
     totalVerifiedViews: 0,
     activeSubmissions: 0,
     approvedSubmissions: 0,
     totalSubmissions: 0,
     approvalRate: 0,
+    upiId: null,
+    phoneNumber: null,
   });
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [featured, setFeatured] = useState<FeaturedCampaign | null>(null);
@@ -108,12 +114,14 @@ export default function EditorOverviewPage() {
 
   const cards = [
     {
-      title: "Available Virtual Balance",
-      value: `₹${stats.walletBalance.toLocaleString("en-IN")}`,
-      subtitle: "Credited 85% payouts ready for withdrawal",
-      Icon: Wallet,
+      title: "Total Verified Earnings",
+      value: `₹${stats.totalEarned.toLocaleString("en-IN")}`,
+      subtitle: stats.upiId
+        ? `Manual UPI payouts to ${stats.upiId}`
+        : "Add your UPI ID in Profile for payouts",
+      Icon: IndianRupee,
       actionHref: "/editor/earnings",
-      actionText: "View Wallet",
+      actionText: "View Earnings",
     },
     {
       title: "Total Verified Views",
@@ -146,7 +154,7 @@ export default function EditorOverviewPage() {
             Editor Overview
           </h1>
           <p className="text-xs text-neutral-400 mt-0.5">
-            Track clip approvals, verified view rewards, and manage your virtual wallet.
+            Track clip approvals, verified view earnings, and manual UPI payout status.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -279,7 +287,7 @@ export default function EditorOverviewPage() {
                   </h3>
                 </div>
                 <p className="text-xs text-neutral-500 mt-1">
-                  Browse open campaigns, claim approved slots, and earn 85% payouts on every 1,000 verified views.
+                  Browse open campaigns, claim approved slots, and earn verified view payouts via UPI.
                 </p>
               </div>
               <Link

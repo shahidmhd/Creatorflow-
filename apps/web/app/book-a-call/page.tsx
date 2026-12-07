@@ -336,7 +336,7 @@ function BookACallContent() {
                 </div>
                 <div className="flex items-center gap-2 rounded-2xl border border-black/5 dark:border-white/10 bg-white/70 dark:bg-white/5 px-3.5 py-3">
                   <ShieldCheck size={15} className="text-emerald-600 shrink-0" />
-                  <span>Escrow Protected</span>
+                  <span>Pay Only for Real Views</span>
                 </div>
               </div>
             </div>

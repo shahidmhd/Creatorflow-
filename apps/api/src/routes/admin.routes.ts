@@ -4,6 +4,7 @@ import { requireAdmin } from "../middleware/role";
 import { adminService } from "../services/admin.service";
 import { auditLogService } from "../services/audit-log.service";
 import { brandBookingService } from "../services/brand-booking.service";
+import { rewardService } from "../services/reward.service";
 import { reviewBrandBookingSchema } from "../validators/brand-booking.validator";
 import { AuthRequest } from "../types";
 import { success } from "../utils/response";
@@ -72,11 +73,30 @@ adminRoutes.patch("/campaigns/:id/status", validate(idSchema, "params"), validat
 adminRoutes.get("/rewards", async (req, res, next) => {
   try {
     const page = Number(req.query.page ?? 1);
-    const limit = Number(req.query.limit ?? 20);
+    const limit = Number(req.query.limit ?? 50);
     const result = await adminService.getAllRewards(page, limit);
     success(res, result);
   } catch (err) { next(err); }
 });
+
+const markPaidSchema = z.object({
+  payoutReference: z.string().trim().max(120).optional().or(z.literal("")),
+});
+
+/** POST /api/v1/admin/rewards/:id/mark-paid — Admin marks editor reward paid manually via UPI */
+adminRoutes.post(
+  "/rewards/:id/mark-paid",
+  validate(idSchema, "params"),
+  validate(markPaidSchema),
+  async (req, res, next) => {
+    try {
+      const { payoutReference } = req.body as { payoutReference?: string };
+      const adminId = (req as AuthRequest).user.id;
+      const updated = await rewardService.markPaidByAdmin(req.params.id, adminId, payoutReference);
+      success(res, updated);
+    } catch (err) { next(err); }
+  }
+);
 
 /** GET /api/v1/admin/revenue — platform fee revenue and breakdown */
 adminRoutes.get("/revenue", async (req, res, next) => {

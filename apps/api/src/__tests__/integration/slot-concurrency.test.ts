@@ -246,9 +246,9 @@ describe("Campaign Slot Concurrency & View-Based Reward Integration Tests", () =
     });
     expect(rewardRecord1).not.toBeNull();
     expect(rewardRecord1?.verifiedViews).toBe(5000);
-    expect(rewardRecord1?.netAmount).toBe(4250); // ₹42.50
-    expect(rewardRecord1?.grossAmount).toBe(5000); // 4250 / 0.85 = 5000 paise gross
-    expect(rewardRecord1?.platformFee).toBe(750); // 5000 - 4250 = 750 paise platform fee
+    expect(rewardRecord1?.netAmount).toBe(4250); // ₹42.50 earned by editor
+    expect(rewardRecord1?.platformFee).toBe(637); // +15% = Math.floor(4250 * 0.15)
+    expect(rewardRecord1?.grossAmount).toBe(4887); // 4250 + 637
 
     // Creator updates verified views to 50,000 views (exceeds cap of ₹85)
     // 50,000 * 8.50 = ₹425, but cap is ₹85 (8,500 paise)
@@ -265,19 +265,13 @@ describe("Campaign Slot Concurrency & View-Based Reward Integration Tests", () =
     expect(rewardRecord2?.calculatedAmount).toBe(42500); // calculated 42,500 paise
     expect(rewardRecord2?.netAmount).toBe(8500); // strictly capped at 8,500 paise (₹85.00)
 
-    // Creator approves the reward -> credits wallet
+    // Creator approves the reward -> moves to APPROVED (manual UPI queue)
     const approveRewardRes = await request(app)
       .post(`/api/v1/rewards/${rewardRecord1!.id}/approve`)
       .set("Authorization", `Bearer ${creatorToken}`)
       .send();
     expect(approveRewardRes.status).toBe(200);
-    expect(approveRewardRes.body.data.status).toBe(RewardStatus.CREDITED);
-
-    // Verify editor wallet balance updated by exact netAmount (8,500 paise)
-    const editorWallet = await prisma.wallet.findUnique({
-      where: { userId: approvedEditorId },
-    });
-    expect(editorWallet?.balance).toBe(8500);
+    expect(approveRewardRes.body.data.status).toBe(RewardStatus.APPROVED);
 
     // Concurrent double-release prevention: attempting to approve again fails
     const secondApproval = await request(app)

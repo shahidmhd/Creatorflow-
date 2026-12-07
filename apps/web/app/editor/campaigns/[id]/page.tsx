@@ -149,14 +149,13 @@ export default function EditorCampaignDetailPage() {
     );
   }
 
-  const fundMajor = Math.round((campaign.campaignFund || campaign.rewardAmount || 100000) / 100);
-  const poolMajor = Math.round((campaign.editorRewardPool || Math.floor(fundMajor * 85 * 100)) / 100);
   const totalSlots = campaign.editorSlots || 1;
   const approvedCount = campaign.approvedEditorsCount || 0;
   const remainingSlots = campaign.remainingSlots !== undefined ? campaign.remainingSlots : Math.max(0, totalSlots - approvedCount);
 
   const maxEarningMajor = Math.floor(
-    (campaign.maximumEditorEarning || Math.floor((poolMajor * 100) / totalSlots)) / 100
+    (campaign.maximumEditorEarning ||
+      Math.floor((campaign.editorRewardPool || campaign.rewardAmount || 100000) / totalSlots)) / 100
   );
 
   const rateVal = campaign.earningPer1000Views
@@ -234,21 +233,21 @@ export default function EditorCampaignDetailPage() {
             </div>
           </div>
 
-          {/* Slot & View Metrics Bar */}
+          {/* Slot & View Metrics Bar (shows slots left, rate & min views — no funds left) */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-xl bg-surface p-4 text-xs font-medium">
             <div>
-              <span className="block text-[10px] font-bold uppercase text-neutral-400">Editor Pool (85%)</span>
-              <span className="text-sm font-black text-neutral-900">₹{poolMajor.toLocaleString("en-IN")}</span>
+              <span className="block text-[10px] font-bold uppercase text-neutral-400">Slots Left</span>
+              <span className={`text-sm font-black ${slotsFull ? "text-red-600" : "text-emerald-600"}`}>
+                {remainingSlots} of {totalSlots} left
+              </span>
             </div>
             <div>
-              <span className="block text-[10px] font-bold uppercase text-neutral-400">Editor Slots</span>
+              <span className="block text-[10px] font-bold uppercase text-neutral-400">Total Slots</span>
               <span className="text-sm font-black text-neutral-900">{totalSlots} Slots</span>
             </div>
             <div>
-              <span className="block text-[10px] font-bold uppercase text-neutral-400">Remaining Slots</span>
-              <span className={`text-sm font-black ${slotsFull ? "text-red-600" : "text-emerald-600"}`}>
-                {remainingSlots} available
-              </span>
+              <span className="block text-[10px] font-bold uppercase text-neutral-400">Payout Rate</span>
+              <span className="text-sm font-black text-navy">₹{rateVal} / 1k views</span>
             </div>
             <div>
               <span className="block text-[10px] font-bold uppercase text-neutral-400">Minimum Views</span>

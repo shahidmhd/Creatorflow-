@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, ExternalLink, Link as LinkIcon, Plus, Trash2, Video } from "lucide-react";
+import { Check, Link as LinkIcon, Phone, IndianRupee, Trash2 } from "lucide-react";
 import { api, getAuthSession } from "@/app/api";
 
 export default function EditorProfilePage() {
@@ -21,6 +21,8 @@ export default function EditorProfilePage() {
     name: "",
     username: "",
     email: "",
+    phoneNumber: "",
+    upiId: "",
     bio: "",
     portfolioLink: "",
     tiktok: "",
@@ -34,8 +36,10 @@ export default function EditorProfilePage() {
       name: string;
       username: string;
       email: string;
+      phoneNumber?: string | null;
       editorProfile?: {
         bio?: string;
+        upiId?: string | null;
         skills?: string[];
         portfolio?: { link?: string };
         socialLinks?: { tiktok?: string; instagram?: string; youtube?: string };
@@ -52,6 +56,8 @@ export default function EditorProfilePage() {
             name: data.name || "",
             username: data.username || "",
             email: data.email || "",
+            phoneNumber: data.phoneNumber || "",
+            upiId: data.editorProfile?.upiId || "",
             bio: data.editorProfile?.bio || "",
             portfolioLink: portfolio.link || "",
             tiktok: links.tiktok || "",
@@ -92,14 +98,16 @@ export default function EditorProfilePage() {
       // 1. Update basic user info
       await api("/auth/me", {
         method: "PATCH",
-        body: JSON.stringify({ name: form.name }),
+        body: JSON.stringify({ name: form.name, phoneNumber: form.phoneNumber }),
       }).catch(() => {});
 
-      // 2. Update editor-specific profile
+      // 2. Update editor-specific profile including UPI ID
       await api("/auth/profile/editor", {
         method: "PATCH",
         body: JSON.stringify({
           bio: form.bio,
+          upiId: form.upiId,
+          phoneNumber: form.phoneNumber,
           skills,
           portfolio: { link: form.portfolioLink },
           socialLinks: {
@@ -153,6 +161,48 @@ export default function EditorProfilePage() {
                 value={form.username}
                 className="w-full rounded-xl border border-navy/10 bg-neutral-100 px-4 py-2.5 text-sm text-neutral-500 outline-none"
               />
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-3">
+            <div>
+              <h3 className="text-xs font-black uppercase tracking-wider text-emerald-900">
+                Manual UPI Payout Details
+              </h3>
+              <p className="text-[11px] text-emerald-800/80 mt-0.5">
+                Reviral sends verified campaign earnings manually to this UPI ID and uses your phone number if payout coordination is needed.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold uppercase text-neutral-600 mb-1">
+                  UPI ID *
+                </label>
+                <div className="flex items-center gap-2 rounded-xl border border-navy/10 bg-white px-3 py-2.5 text-sm">
+                  <IndianRupee size={15} className="text-emerald-600 shrink-0" />
+                  <input
+                    value={form.upiId}
+                    onChange={(e) => setForm({ ...form, upiId: e.target.value })}
+                    placeholder="yourname@okaxis"
+                    className="w-full bg-transparent outline-none font-semibold"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase text-neutral-600 mb-1">
+                  Phone Number *
+                </label>
+                <div className="flex items-center gap-2 rounded-xl border border-navy/10 bg-white px-3 py-2.5 text-sm">
+                  <Phone size={15} className="text-navy shrink-0" />
+                  <input
+                    type="tel"
+                    value={form.phoneNumber}
+                    onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })}
+                    placeholder="+91 98765 43210"
+                    className="w-full bg-transparent outline-none font-semibold"
+                  />
+                </div>
+              </div>
             </div>
           </div>
 

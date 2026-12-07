@@ -197,7 +197,7 @@ export default function EditorBrowseCampaignsPage() {
               </h2>
             </div>
             <p className="text-xs text-neutral-500">
-              Browse brand briefs, apply for editor slots, and earn 85% payouts on every 1,000 verified views.
+              Browse brand briefs, apply for open editor slots, and earn verified view payouts via UPI.
             </p>
           </div>
         </div>
@@ -214,7 +214,7 @@ export default function EditorBrowseCampaignsPage() {
               Discover Campaigns
             </h1>
             <p className="text-xs text-neutral-400 mt-0.5">
-              Slot-based brand briefs with automated view tracking and guaranteed 85% payouts.
+              Slot-based brand briefs with verified view tracking and manual UPI payouts.
             </p>
           </div>
 

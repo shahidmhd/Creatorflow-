@@ -25,6 +25,9 @@ import {
   ArrowDownRight,
   SlidersHorizontal,
   ExternalLink,
+  Copy,
+  Phone,
+  Clock,
 } from "lucide-react";
 import { api } from "../../api";
 import {
@@ -53,6 +56,9 @@ export default function AdminRevenuePage() {
   // Table filters & search
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [markingId, setMarkingId] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   // Sample simulation toggle for previewing high-volume platforms
   const [useSimulation, setUseSimulation] = useState(false);
@@ -147,6 +153,37 @@ export default function AdminRevenuePage() {
     if (useSimulation) return simulatedChartData;
     return data?.chartData || [];
   }, [useSimulation, simulatedChartData, data]);
+
+  const handleCopyUpi = (id: string, upi: string) => {
+    navigator.clipboard?.writeText(upi);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  const handleMarkPaid = async (tx: RevenueTransaction) => {
+    const upiLabel = tx.editorUpiId ? ` to ${tx.editorUpiId}` : "";
+    const ref = prompt(
+      `Confirm manual UPI payout of ${formatPaise(tx.netAmount)}${upiLabel}.\nEnter UPI Transaction ID / Reference (optional):`,
+      ""
+    );
+    if (ref === null) return;
+    setMarkingId(tx.id);
+    setActionNotice(null);
+    try {
+      await api(`/admin/rewards/${tx.id}/mark-paid`, {
+        method: "POST",
+        body: JSON.stringify({ payoutReference: ref.trim() }),
+      });
+      setActionNotice(
+        `Marked ${formatPaise(tx.netAmount)} payout for @${tx.editorUsername} as Paid via UPI.`
+      );
+      await fetchRevenue(timeframe, true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to mark payout as paid.");
+    } finally {
+      setMarkingId(null);
+    }
+  };
 
   // Filtered transactions for the ledger table
   const filteredTransactions = useMemo(() => {
@@ -252,15 +289,15 @@ export default function AdminRevenuePage() {
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Treasury & Payouts
+              Manual UPI Payouts &amp; Revenue
             </span>
-            <span className="text-xs font-semibold text-neutral-400">• Standard 15% Take Rate</span>
+            <span className="text-xs font-semibold text-neutral-400">• +15% Platform Fee Model</span>
           </div>
           <h1 className="mt-1.5 text-3xl font-black tracking-[-0.05em] text-neutral-900 dark:text-white sm:text-4xl">
-            Revenue Analytics
+            Payouts &amp; Revenue
           </h1>
           <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-            Real-time platform fee generation, escrow capitalization, and editor disbursement ledger.
+            Manage manual UPI payouts to editors, view editor UPI &amp; phone details, and track platform revenue.
           </p>
         </div>
 
@@ -299,6 +336,12 @@ export default function AdminRevenuePage() {
           </button>
         </div>
       </div>
+
+      {actionNotice && (
+        <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-bold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300">
+          <CheckCircle2 size={16} /> {actionNotice}
+        </div>
+      )}
 
       {error && (
         <div className="flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-bold text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
@@ -349,19 +392,19 @@ export default function AdminRevenuePage() {
             </span>
           </div>
           <div className="mt-2 flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
-            <span className="font-bold text-navy dark:text-cyan-400">100% Escrow</span>
-            <span>• Total campaign funds deposited</span>
+            <span className="font-bold text-navy dark:text-cyan-400">Campaign Budgets</span>
+            <span>• Total published campaign funds</span>
           </div>
         </div>
 
-        {/* Card 3: Disbursed to Editors */}
+        {/* Card 3: Paid via UPI to Editors */}
         <div className="relative overflow-hidden rounded-2xl border border-navy/10 bg-white p-5 shadow-xs transition hover:shadow-md dark:border-white/10 dark:bg-[#0c1829]">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-              Editor Disbursements
+              Paid Manually via UPI
             </span>
             <span className="grid h-8 w-8 place-items-center rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-950/40 dark:text-sky-400">
-              <Wallet size={16} />
+              <CheckCircle2 size={16} />
             </span>
           </div>
           <div className="mt-3">
@@ -370,29 +413,31 @@ export default function AdminRevenuePage() {
             </span>
           </div>
           <div className="mt-2 flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
-            <span className="font-bold text-sky-600 dark:text-sky-400">85% Pool</span>
-            <span>• Paid out to verified video editors</span>
+            <span className="font-bold text-sky-600 dark:text-sky-400">Settled</span>
+            <span>• Paid to verified video editors</span>
           </div>
         </div>
 
-        {/* Card 4: Locked Escrow Balance */}
+        {/* Card 4: Pending Manual UPI Queue */}
         <div className="relative overflow-hidden rounded-2xl border border-navy/10 bg-white p-5 shadow-xs transition hover:shadow-md dark:border-white/10 dark:bg-[#0c1829]">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-              Active Escrow Locked
+              Manual UPI Queue
             </span>
             <span className="grid h-8 w-8 place-items-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400">
-              <ShieldCheck size={16} />
+              <Clock size={16} />
             </span>
           </div>
           <div className="mt-3">
-            <span className="text-3xl font-black tracking-[-0.05em] text-neutral-900 dark:text-white">
-              {loading && !data ? "..." : formatPaise(data?.summary.pendingEscrow ?? 0)}
+            <span className="text-3xl font-black tracking-[-0.05em] text-amber-700 dark:text-amber-400">
+              {loading && !data ? "..." : formatPaise(data?.summary.pendingManualPayouts ?? 0)}
             </span>
           </div>
           <div className="mt-2 flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
-            <span className="font-bold text-amber-600 dark:text-amber-400">Reserved</span>
-            <span>• Awaiting view milestones</span>
+            <span className="font-bold text-amber-600 dark:text-amber-400">
+              {data?.summary.pendingManualPayoutsCount ?? 0} Approved
+            </span>
+            <span>• Ready for manual UPI transfer</span>
           </div>
         </div>
       </section>
@@ -406,7 +451,7 @@ export default function AdminRevenuePage() {
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <h2 className="text-lg font-black tracking-tight text-neutral-900 dark:text-white">
-                Revenue & Escrow Trajectory
+                Revenue &amp; Earnings Trajectory
               </h2>
               {useSimulation && (
                 <span className="rounded-md bg-purple-100 px-2 py-0.5 text-[10px] font-black text-purple-700 dark:bg-purple-900/40 dark:text-purple-300">
@@ -508,7 +553,7 @@ export default function AdminRevenuePage() {
             </span>
             <span className="flex items-center gap-1.5 text-sky-600 dark:text-sky-400">
               <span className="h-2.5 w-2.5 rounded-full bg-sky-500" />
-              Editor Payouts (85%)
+              Editor Payouts
             </span>
             <span className="flex items-center gap-1.5 text-neutral-600 dark:text-neutral-300">
               <span className="h-2.5 w-2.5 rounded-full bg-neutral-400" />
@@ -893,7 +938,9 @@ export default function AdminRevenuePage() {
               className="rounded-xl border border-navy/15 bg-surface px-3 py-2 text-xs font-bold text-neutral-800 outline-none dark:border-white/10 dark:bg-white/5 dark:text-white"
             >
               <option value="ALL">All Statuses</option>
-              <option value="CREDITED">Credited Only</option>
+              <option value="APPROVED">Approved (Needs Manual UPI)</option>
+              <option value="CREDITED">Paid via UPI</option>
+              <option value="PENDING">Pending Brand Approval</option>
             </select>
           </div>
         </div>
@@ -903,26 +950,25 @@ export default function AdminRevenuePage() {
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="border-b border-navy/10 dark:border-white/10 text-neutral-400 uppercase tracking-wider font-extrabold text-[10px]">
-                <th className="py-3 px-3">Date & Timestamp</th>
-                <th className="py-3 px-3">Campaign & Creator</th>
-                <th className="py-3 px-3">Editor / Clipper</th>
+                <th className="py-3 px-3">Date &amp; Timestamp</th>
+                <th className="py-3 px-3">Campaign &amp; Creator</th>
+                <th className="py-3 px-3">Editor / UPI &amp; Phone</th>
                 <th className="py-3 px-3 text-right">Verified Views</th>
-                <th className="py-3 px-3 text-right">Gross GMV (100%)</th>
+                <th className="py-3 px-3 text-right text-sky-600 dark:text-sky-400">Editor Payout</th>
                 <th className="py-3 px-3 text-right text-emerald-600 dark:text-emerald-400">
-                  Platform Fee (15%)
+                  +15% Platform Fee
                 </th>
-                <th className="py-3 px-3 text-right text-sky-600 dark:text-sky-400">Net Editor Payout (85%)</th>
-                <th className="py-3 px-3 text-center">Status</th>
+                <th className="py-3 px-3 text-center">Status &amp; Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-navy/5 dark:divide-white/5 font-medium">
               {filteredTransactions.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-neutral-400">
+                  <td colSpan={7} className="py-12 text-center text-neutral-400">
                     <div className="space-y-2">
                       <CircleDollarSign size={28} className="mx-auto text-neutral-300 dark:text-neutral-600" />
-                      <p className="font-semibold text-sm">No revenue transactions match the current criteria.</p>
-                      <p className="text-xs">Once view milestones are verified and payouts disburse, transactions populate here.</p>
+                      <p className="font-semibold text-sm">No payout records match the current criteria.</p>
+                      <p className="text-xs">Once view milestones are verified and approved, payouts appear here for manual UPI settlement.</p>
                     </div>
                   </td>
                 </tr>
@@ -941,7 +987,7 @@ export default function AdminRevenuePage() {
                           href={`/admin/campaigns/${tx.campaignId}`}
                           className="font-bold text-neutral-900 dark:text-white hover:text-navy dark:hover:text-cyan-400 inline-flex items-center gap-1.5"
                         >
-                          <span className="truncate max-w-[220px]">{tx.campaignTitle}</span>
+                          <span className="truncate max-w-[200px]">{tx.campaignTitle}</span>
                           <ExternalLink size={11} className="text-neutral-400" />
                         </Link>
                         <div className="flex items-center gap-1.5 text-[10px] text-neutral-400">
@@ -959,15 +1005,37 @@ export default function AdminRevenuePage() {
                       </div>
                     </td>
 
-                    {/* Editor */}
-                    <td className="py-3.5 px-3 whitespace-nowrap">
-                      <div className="flex items-center gap-2">
-                        <div className="grid h-6 w-6 place-items-center rounded-full bg-navy text-[10px] font-black text-white dark:bg-cyan-500 dark:text-neutral-950">
+                    {/* Editor + UPI & Phone */}
+                    <td className="py-3.5 px-3">
+                      <div className="flex items-start gap-2">
+                        <div className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-navy text-[10px] font-black text-white dark:bg-cyan-500 dark:text-neutral-950">
                           {tx.editorName.slice(0, 2).toUpperCase()}
                         </div>
-                        <div>
-                          <span className="font-bold text-neutral-900 dark:text-white block">{tx.editorName}</span>
-                          <span className="text-[10px] text-neutral-400 font-mono">@{tx.editorUsername}</span>
+                        <div className="space-y-0.5">
+                          <span className="font-bold text-neutral-900 dark:text-white block">
+                            {tx.editorName}{" "}
+                            <span className="text-[10px] text-neutral-400 font-mono font-normal">@{tx.editorUsername}</span>
+                          </span>
+                          <div className="flex items-center gap-1.5 text-[11px]">
+                            <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                              {tx.editorUpiId || "No UPI ID"}
+                            </span>
+                            {tx.editorUpiId && (
+                              <button
+                                type="button"
+                                onClick={() => handleCopyUpi(tx.id, tx.editorUpiId!)}
+                                className="rounded p-0.5 text-neutral-400 hover:text-navy"
+                                title="Copy UPI ID"
+                              >
+                                {copiedId === tx.id ? <CheckCircle2 size={11} className="text-emerald-600" /> : <Copy size={11} />}
+                              </button>
+                            )}
+                          </div>
+                          {tx.editorPhone && (
+                            <span className="inline-flex items-center gap-1 text-[10px] text-neutral-500">
+                              <Phone size={10} /> {tx.editorPhone}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </td>
@@ -977,9 +1045,9 @@ export default function AdminRevenuePage() {
                       {formatViews(tx.verifiedViews)}
                     </td>
 
-                    {/* Gross GMV */}
-                    <td className="py-3.5 px-3 text-right font-mono font-bold text-neutral-700 dark:text-neutral-300">
-                      {formatPaise(tx.grossAmount)}
+                    {/* Editor Payout */}
+                    <td className="py-3.5 px-3 text-right font-mono font-black text-sky-700 dark:text-sky-300 whitespace-nowrap">
+                      {formatPaise(tx.netAmount)}
                     </td>
 
                     {/* Platform Fee 15% */}
@@ -989,16 +1057,40 @@ export default function AdminRevenuePage() {
                       </span>
                     </td>
 
-                    {/* Net Editor Payout 85% */}
-                    <td className="py-3.5 px-3 text-right font-mono font-bold text-sky-700 dark:text-sky-300 whitespace-nowrap">
-                      {formatPaise(tx.netAmount)}
-                    </td>
-
-                    {/* Status */}
+                    {/* Status & Manual Pay Button */}
                     <td className="py-3.5 px-3 text-center whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400">
-                        <CheckCircle2 size={11} /> {tx.status}
-                      </span>
+                      {tx.status === "CREDITED" ? (
+                        <div className="space-y-0.5">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400">
+                            <CheckCircle2 size={11} /> Paid via UPI
+                          </span>
+                          {tx.payoutReference && (
+                            <p className="text-[10px] font-mono text-neutral-400">Ref: {tx.payoutReference}</p>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="flex flex-col items-center gap-1.5">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                              tx.status === "APPROVED"
+                                ? "bg-blue-100 text-blue-800"
+                                : "bg-amber-100 text-amber-800"
+                            }`}
+                          >
+                            <Clock size={10} /> {tx.status === "APPROVED" ? "Queued for UPI" : "Pending Brand"}
+                          </span>
+                          {tx.status === "APPROVED" && (
+                            <button
+                              type="button"
+                              onClick={() => handleMarkPaid(tx)}
+                              disabled={markingId === tx.id}
+                              className="rounded-full bg-emerald-600 px-3 py-1 text-[10px] font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                            >
+                              {markingId === tx.id ? "Saving..." : "Mark Paid via UPI"}
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))

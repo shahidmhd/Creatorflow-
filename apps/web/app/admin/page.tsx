@@ -15,7 +15,6 @@ import {
   ShieldAlert,
   Users,
   Video,
-  Wallet,
 } from "lucide-react";
 import { api } from "../api";
 import { formatPaise, formatDate, type AdminStats } from "./data";
@@ -115,7 +114,7 @@ export default function AdminOverviewPage() {
           <div className="flex items-center justify-between gap-3">
             <span className="text-xs font-bold uppercase tracking-wider text-neutral-500">Editor Rewards Disbursed</span>
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-blue-50 text-blue-600">
-              <Wallet size={18} />
+              <CircleDollarSign size={18} />
             </span>
           </div>
           <p className="mt-4 text-2xl font-black tracking-[-0.05em] text-neutral-900">
@@ -173,15 +172,18 @@ export default function AdminOverviewPage() {
           </span>
         </div>
 
-        <div className="rounded-xl border border-navy/10 bg-white p-4 flex items-center justify-between">
+        <Link
+          href="/admin/revenue"
+          className="rounded-xl border border-navy/10 bg-white p-4 flex items-center justify-between hover:border-navy/30 transition"
+        >
           <div>
-            <p className="text-xs font-bold text-neutral-400 uppercase">Escrow In Wallets</p>
-            <p className="text-xl font-black text-navy mt-0.5">{formatPaise(stats?.totalWalletBalance ?? 0)}</p>
+            <p className="text-xs font-bold text-neutral-400 uppercase">Manual UPI Queue</p>
+            <p className="text-xl font-black text-navy mt-0.5">{formatPaise(stats?.pendingManualPayouts ?? 0)}</p>
           </div>
-          <span className="text-xs font-semibold text-neutral-500 bg-neutral-100 px-2 py-1 rounded-md">
-            Balances
+          <span className="text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-1 rounded-md">
+            {stats?.pendingManualPayoutsCount ?? 0} pending
           </span>
-        </div>
+        </Link>
       </section>
 
       {/* Main Content Split: Recent Campaigns & Live Activity */}

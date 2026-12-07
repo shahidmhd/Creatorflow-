@@ -301,16 +301,16 @@ export function CinematicHeroComposition() {
             </svg>
           </div>
 
-          {/* Escrow Protection Mini-Card */}
+          {/* Verified Payout Mini-Card */}
           <div className="mt-2 rounded-xl border border-neutral-100 bg-neutral-50/80 p-2 dark:border-white/5 dark:bg-white/5">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1 text-[10px] font-bold text-neutral-700 dark:text-neutral-200">
-                <ShieldCheck size={12} className="text-blue-600 dark:text-blue-400" /> Escrow Payout Credited
+                <ShieldCheck size={12} className="text-blue-600 dark:text-blue-400" /> Verified Payout Approved
               </span>
               <span className="text-xs font-black text-neutral-900 dark:text-white">₹18,500</span>
             </div>
             <p className="mt-1 text-[9px] text-neutral-500 dark:text-neutral-400 font-medium leading-tight">
-              85% paid directly to editor + 15% platform fee
+              Settled directly via editor UPI ID
             </p>
           </div>
         </div>
@@ -442,11 +442,11 @@ export function CinematicHeroComposition() {
             </div>
             <div className="flex items-center gap-1.5">
               <IndianRupee size={14} className="text-indigo-600 dark:text-indigo-400" />
-              <span>85% Editor Payouts</span>
+              <span>Direct UPI Payouts</span>
             </div>
             <div className="flex items-center gap-1.5">
               <ShieldCheck size={15} className="text-blue-600 dark:text-blue-400" />
-              <span>Escrow Protection</span>
+              <span>Pay Only for Real Views</span>
             </div>
           </div>
 
@@ -642,8 +642,8 @@ export function CinematicHeroComposition() {
         {/* Mobile Trust Badges */}
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] font-bold text-neutral-600 dark:text-neutral-300">
           <span>✓ 100% Verified Views</span>
-          <span>₹ 85% Editor Payouts</span>
-          <span>🛡 Escrow Protection</span>
+          <span>₹ Direct UPI Payouts</span>
+          <span>🛡 Pay Only for Real Views</span>
         </div>
 
         {/* Mobile Central Player */}
@@ -708,7 +708,7 @@ export function CinematicHeroComposition() {
             <p className="text-2xl font-black text-neutral-900 dark:text-white">₹18,500</p>
             <p className="text-[10px] text-neutral-400 mb-2">Sample payout data</p>
             <div className="rounded-lg bg-neutral-50 p-2 dark:bg-white/5 text-[10px] text-neutral-600 dark:text-neutral-300">
-              <ShieldCheck size={12} className="inline mr-1 text-blue-600" /> 85% paid directly to editor
+              <ShieldCheck size={12} className="inline mr-1 text-blue-600" /> Paid directly to editor UPI
             </div>
           </div>
         </div>

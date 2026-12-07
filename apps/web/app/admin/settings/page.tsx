@@ -75,7 +75,7 @@ export default function AdminSettingsPage() {
             <Shield size={14} /> Dynamic Ledger Enforcement
           </p>
           <p>
-            When set to <strong>{feePercentage}%</strong>, a ₹1,000 campaign reward will credit ₹{Math.floor(1000 * (1 - Number(feePercentage) / 100))} to the editor wallet and ₹{Math.floor(1000 * (Number(feePercentage) / 100))} to platform fees.
+            When set to <strong>{feePercentage}%</strong>, a ₹1,000 editor campaign budget adds ₹{Math.floor(1000 * (Number(feePercentage) / 100))} as platform fee (Total: ₹{1000 + Math.floor(1000 * (Number(feePercentage) / 100))}) during campaign publish setup, while editors receive 100% of their verified view payout manually via UPI.
           </p>
         </div>
 

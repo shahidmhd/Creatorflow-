@@ -1,86 +1,67 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, useCallback } from "react";
 import {
-  Wallet as WalletIcon,
   CheckCircle2,
   Clock,
-  ArrowUpRight,
   TrendingUp,
   RefreshCw,
   Loader2,
   AlertCircle,
-  Percent,
-  Download,
-  Building,
-  Check,
+  IndianRupee,
+  Phone,
+  ExternalLink,
+  User,
 } from "lucide-react";
 import { api } from "@/app/api";
-
-interface WalletTransaction {
-  id: string;
-  type: "REWARD" | "PLATFORM_FEE" | "WITHDRAWAL" | "ADJUSTMENT" | string;
-  amount: number;
-  balance: number;
-  description: string;
-  referenceId?: string | null;
-  createdAt: string;
-}
-
-interface WalletData {
-  id: string;
-  balance: number;
-  currency: string;
-  transactions?: WalletTransaction[];
-}
 
 interface RewardItem {
   id: string;
   verifiedViews: number;
-  grossAmount: number;
-  platformFee: number;
   netAmount: number;
-  feePercentage: number;
-  status: "PENDING" | "CREDITED" | "CANCELLED";
+  status: "PENDING" | "APPROVED" | "CREDITED" | "CANCELLED";
+  payoutReference?: string | null;
   creditedAt?: string;
   createdAt: string;
   campaign?: {
+    id: string;
     title: string;
+    socialPlatform?: string;
+  };
+  publishedPost?: {
+    id: string;
+    postUrl: string;
+    verifiedViews: number;
   };
 }
 
 export default function EditorEarningsPage() {
-  const [wallet, setWallet] = useState<WalletData | null>(null);
   const [rewards, setRewards] = useState<RewardItem[]>([]);
+  const [upiId, setUpiId] = useState<string | null>(null);
+  const [phoneNumber, setPhoneNumber] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [filterType, setFilterType] = useState<"ALL" | "CREDITS" | "FEES">("ALL");
-
-  // Payout request modal state
-  const [isWithdrawOpen, setIsWithdrawOpen] = useState(false);
-  const [payoutMethod, setPayoutMethod] = useState<"UPI" | "BANK">("UPI");
-  const [upiId, setUpiId] = useState("");
-  const [bankAcc, setBankAcc] = useState("");
-  const [ifsc, setIfsc] = useState("");
-  const [withdrawAmount, setWithdrawAmount] = useState("");
-  const [withdrawLoading, setWithdrawLoading] = useState(false);
-  const [withdrawSuccess, setWithdrawSuccess] = useState("");
+  const [filterStatus, setFilterStatus] = useState<"ALL" | "CREDITED" | "APPROVED" | "PENDING">("ALL");
 
   const fetchData = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const [walletRes, rewardsRes] = await Promise.all([
-        api<WalletData>("/wallet"),
+      const [rewardsRes, meRes] = await Promise.all([
         api<{ rewards: RewardItem[]; total: number }>("/rewards/mine").catch(() => ({
           rewards: [] as RewardItem[],
           total: 0,
         })),
+        api<{ phoneNumber?: string | null; editorProfile?: { upiId?: string | null } }>("/auth/me").catch(
+          () => null
+        ),
       ]);
-      setWallet(walletRes);
       setRewards(rewardsRes?.rewards || []);
+      setUpiId(meRes?.editorProfile?.upiId ?? null);
+      setPhoneNumber(meRes?.phoneNumber ?? null);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load wallet & earnings data");
+      setError(err instanceof Error ? err.message : "Failed to load earnings data");
     } finally {
       setLoading(false);
     }
@@ -90,60 +71,54 @@ export default function EditorEarningsPage() {
     fetchData();
   }, [fetchData]);
 
-  const balanceMajor = wallet ? Math.round(wallet.balance / 100) : 0;
+  const paidRewards = rewards.filter((r) => r.status === "CREDITED");
+  const awaitingUpiRewards = rewards.filter((r) => r.status === "APPROVED");
+  const pendingReviewRewards = rewards.filter((r) => r.status === "PENDING");
 
-  // Compute pending rewards (submitted / awaiting verification)
-  const pendingRewards = rewards.filter((r) => r.status === "PENDING");
-  const pendingMajor = Math.round(
-    pendingRewards.reduce((sum, r) => sum + r.netAmount, 0) / 100
+  const paidViaUpiMajor = Math.round(
+    paidRewards.reduce((sum, r) => sum + r.netAmount, 0) / 100
   );
-
-  // Compute total lifetime net earned
-  const creditedRewards = rewards.filter((r) => r.status === "CREDITED");
-  const lifetimeEarnedMajor = Math.round(
-    creditedRewards.reduce((sum, r) => sum + r.netAmount, 0) / 100
+  const awaitingUpiMajor = Math.round(
+    awaitingUpiRewards.reduce((sum, r) => sum + r.netAmount, 0) / 100
   );
-
-  // Total platform fees deducted
-  const lifetimeFeesMajor = Math.round(
-    creditedRewards.reduce((sum, r) => sum + r.platformFee, 0) / 100
+  const pendingReviewMajor = Math.round(
+    pendingReviewRewards.reduce((sum, r) => sum + r.netAmount, 0) / 100
   );
+  const totalEarnedMajor = paidViaUpiMajor + awaitingUpiMajor;
 
-  const handleRequestPayout = (e: React.FormEvent) => {
-    e.preventDefault();
-    const amountVal = Number(withdrawAmount);
-    if (!amountVal || amountVal <= 0) {
-      alert("Please enter a valid payout amount");
-      return;
-    }
-    if (amountVal > balanceMajor) {
-      alert(`Amount exceeds available balance of ₹${balanceMajor.toLocaleString("en-IN")}`);
-      return;
-    }
-
-    setWithdrawLoading(true);
-    setTimeout(() => {
-      setWithdrawLoading(false);
-      setWithdrawSuccess(
-        `Payout request of ₹${amountVal.toLocaleString("en-IN")} submitted to ${
-          payoutMethod === "UPI" ? upiId : bankAcc
-        }! Settlement processing within 24-48 business hours.`
-      );
-      setTimeout(() => {
-        setIsWithdrawOpen(false);
-        setWithdrawSuccess("");
-        setWithdrawAmount("");
-      }, 3500);
-    }, 900);
-  };
-
-  const transactions = wallet?.transactions || [];
-
-  const filteredTransactions = transactions.filter((tx) => {
-    if (filterType === "CREDITS") return tx.type === "REWARD" || tx.amount > 0;
-    if (filterType === "FEES") return tx.type === "PLATFORM_FEE";
-    return true;
+  const filteredRewards = rewards.filter((r) => {
+    if (filterStatus === "ALL") return true;
+    return r.status === filterStatus;
   });
+
+  const statusBadge = (status: RewardItem["status"]) => {
+    if (status === "CREDITED") {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
+          <CheckCircle2 size={11} /> Paid via UPI
+        </span>
+      );
+    }
+    if (status === "APPROVED") {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2.5 py-0.5 text-[10px] font-bold text-blue-800">
+          <Clock size={11} /> Approved · Queued for UPI
+        </span>
+      );
+    }
+    if (status === "CANCELLED") {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-[10px] font-bold text-red-700">
+          Cancelled
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-800">
+        <Clock size={11} /> Pending Brand Approval
+      </span>
+    );
+  };
 
   return (
     <div className="space-y-7">
@@ -151,10 +126,10 @@ export default function EditorEarningsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-black tracking-[-0.04em] text-neutral-900">
-            Earnings & Virtual Wallet
+            Earnings &amp; Manual UPI Payouts
           </h1>
           <p className="text-xs text-neutral-400 mt-0.5">
-            Monitor credited 85% payouts, view pending earnings, and manage withdrawals.
+            Track how much you earned from verified clip views and manual UPI transfers.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -162,21 +137,49 @@ export default function EditorEarningsPage() {
             onClick={fetchData}
             disabled={loading}
             className="icon-button"
-            title="Refresh balances"
+            title="Refresh earnings"
           >
             <RefreshCw size={15} className={loading ? "animate-spin text-navy" : "text-navy"} />
           </button>
-          <button
-            onClick={() => {
-              setWithdrawAmount(balanceMajor > 0 ? balanceMajor.toString() : "");
-              setIsWithdrawOpen(true);
-            }}
-            disabled={balanceMajor <= 0}
-            className="inline-flex items-center gap-2 rounded-full bg-navy px-5 py-2.5 text-xs font-bold text-white hover:bg-navy/90 active:scale-[0.99] transition disabled:opacity-40 disabled:cursor-not-allowed"
+          <Link
+            href="/editor/profile"
+            className="inline-flex items-center gap-2 rounded-full bg-navy px-5 py-2.5 text-xs font-bold text-white hover:bg-navy/90 transition"
           >
-            <ArrowUpRight size={15} /> Request Payout
-          </button>
+            <User size={14} /> Update UPI &amp; Phone
+          </Link>
         </div>
+      </div>
+
+      {/* UPI Payout Info Banner */}
+      <div
+        className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs ${
+          upiId
+            ? "border-emerald-200 bg-emerald-50/70 text-emerald-900"
+            : "border-amber-200 bg-amber-50 text-amber-900"
+        }`}
+      >
+        <div className="space-y-1">
+          <p className="font-black text-sm flex items-center gap-2">
+            <IndianRupee size={15} />
+            {upiId ? "Manual UPI Payout Destination" : "Add your UPI ID to receive manual payouts"}
+          </p>
+          <div className="flex flex-wrap items-center gap-4 text-xs">
+            <span>
+              <strong>UPI ID:</strong>{" "}
+              <span className="font-mono font-bold">{upiId || "Not set yet"}</span>
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Phone size={12} /> <strong>Phone:</strong>{" "}
+              <span className="font-semibold">{phoneNumber || "Not set yet"}</span>
+            </span>
+          </div>
+        </div>
+        <Link
+          href="/editor/profile"
+          className="inline-flex items-center gap-1.5 rounded-full bg-white border border-black/10 px-4 py-2 text-xs font-bold text-navy hover:bg-neutral-50 shrink-0"
+        >
+          {upiId ? "Edit Payout Details" : "Set UPI ID Now"}
+        </Link>
       </div>
 
       {error && (
@@ -191,363 +194,145 @@ export default function EditorEarningsPage() {
         </div>
       ) : (
         <>
-          {/* ══════════════════════════════════════════════════
-              3 SUMMARY METRIC CARDS (Reviral Navy Theme)
-          ══════════════════════════════════════════════════ */}
+          {/* 3 Summary Metric Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {/* 1. Available Virtual Balance */}
-            <div className="rounded-2xl border border-navy/10 bg-white p-6 shadow-sm transition hover:shadow-md">
+            <div className="rounded-2xl border border-navy/10 bg-white p-6 shadow-sm">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-neutral-600">
-                  Available Virtual Balance
-                </span>
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-emerald-50 text-emerald-600">
-                  <WalletIcon size={16} />
-                </span>
-              </div>
-              <p className="mt-3 text-3xl font-black tracking-[-0.03em] text-emerald-600">
-                ₹{balanceMajor.toLocaleString("en-IN")}
-              </p>
-              <div className="mt-2 flex items-center gap-1.5 text-xs font-medium text-emerald-700">
-                <CheckCircle2 size={13} className="shrink-0" />
-                <span>Credited & ready for withdrawal</span>
-              </div>
-            </div>
-
-            {/* 2. Pending Clearance */}
-            <div className="rounded-2xl border border-navy/10 bg-white p-6 shadow-sm transition hover:shadow-md">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-neutral-600">
-                  Pending Clearance
-                </span>
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-amber-50 text-amber-600">
-                  <Clock size={16} />
-                </span>
-              </div>
-              <p className="mt-3 text-3xl font-black tracking-[-0.03em] text-neutral-900">
-                ₹{pendingMajor.toLocaleString("en-IN")}
-              </p>
-              <p className="mt-1 text-xs font-medium text-neutral-400">
-                {pendingRewards.length} clip{pendingRewards.length === 1 ? "" : "s"} in verification
-              </p>
-            </div>
-
-            {/* 3. Lifetime Earned */}
-            <div className="rounded-2xl border border-navy/10 bg-white p-6 shadow-sm transition hover:shadow-md">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-neutral-600">
-                  Lifetime Net Earned
-                </span>
+                <span className="text-sm font-semibold text-neutral-600">Total Verified Earnings</span>
                 <span className="grid h-8 w-8 place-items-center rounded-lg bg-navy-soft text-navy">
                   <TrendingUp size={16} />
                 </span>
               </div>
               <p className="mt-3 text-3xl font-black tracking-[-0.03em] text-neutral-900">
-                ₹{lifetimeEarnedMajor.toLocaleString("en-IN")}
+                ₹{totalEarnedMajor.toLocaleString("en-IN")}
               </p>
               <p className="mt-1 text-xs font-medium text-neutral-400">
-                Platform fee paid: ₹{lifetimeFeesMajor.toLocaleString("en-IN")} (15%)
+                Approved + paid verified clip earnings
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-navy/10 bg-white p-6 shadow-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-semibold text-neutral-600">Awaiting Manual UPI</span>
+                <span className="grid h-8 w-8 place-items-center rounded-lg bg-blue-50 text-blue-600">
+                  <Clock size={16} />
+                </span>
+              </div>
+              <p className="mt-3 text-3xl font-black tracking-[-0.03em] text-blue-700">
+                ₹{awaitingUpiMajor.toLocaleString("en-IN")}
+              </p>
+              <p className="mt-1 text-xs font-medium text-neutral-400">
+                {awaitingUpiRewards.length} approved · ₹{pendingReviewMajor.toLocaleString("en-IN")} pending brand check
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-navy/10 bg-white p-6 shadow-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-semibold text-neutral-600">Paid via UPI</span>
+                <span className="grid h-8 w-8 place-items-center rounded-lg bg-emerald-50 text-emerald-600">
+                  <CheckCircle2 size={16} />
+                </span>
+              </div>
+              <p className="mt-3 text-3xl font-black tracking-[-0.03em] text-emerald-600">
+                ₹{paidViaUpiMajor.toLocaleString("en-IN")}
+              </p>
+              <p className="mt-1 text-xs font-medium text-neutral-400">
+                {paidRewards.length} payout{paidRewards.length === 1 ? "" : "s"} settled manually
               </p>
             </div>
           </div>
 
-          {/* ══════════════════════════════════════════════════
-              FEE TRANSPARENCY NOTICE
-          ══════════════════════════════════════════════════ */}
-          <div className="rounded-2xl border border-navy/10 bg-navy-soft/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white border border-navy/10 text-navy">
-                <Percent size={18} />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-neutral-900">
-                  Transparent 85/15 Revenue Share
-                </h3>
-                <p className="text-xs text-neutral-500 mt-0.5">
-                  You keep 85% of verified earnings directly in your virtual wallet. Reviral retains a 15% platform fee for automated tracking, hosting, and escrow protection.
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-emerald-700 border border-emerald-200">
-                85% Editor Net
-              </span>
-              <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-neutral-600 border border-navy/10">
-                15% Platform
-              </span>
+          {/* Filter Tabs */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base font-black text-neutral-900">Campaign Earnings Breakdown</h2>
+            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-navy/10 bg-white p-1 text-xs">
+              {(["ALL", "CREDITED", "APPROVED", "PENDING"] as const).map((st) => (
+                <button
+                  key={st}
+                  onClick={() => setFilterStatus(st)}
+                  className={`rounded-lg px-3 py-1 font-bold transition ${
+                    filterStatus === st
+                      ? "bg-navy text-white shadow-sm"
+                      : "text-neutral-600 hover:bg-neutral-100"
+                  }`}
+                >
+                  {st === "CREDITED"
+                    ? "Paid"
+                    : st === "APPROVED"
+                    ? "Queued for UPI"
+                    : st === "PENDING"
+                    ? "Pending"
+                    : "All"}
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* ══════════════════════════════════════════════════
-              TRANSACTIONS & LEDGER HISTORY
-          ══════════════════════════════════════════════════ */}
-          <div className="rounded-2xl border border-navy/10 bg-white p-6 shadow-sm space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-navy/5 pb-4">
-              <div>
-                <h2 className="text-lg font-black tracking-[-0.03em] text-neutral-900">
-                  Transaction & Ledger History
-                </h2>
-                <p className="text-xs text-neutral-400 mt-0.5">
-                  Detailed real-time record of all reward credits and fee deductions.
-                </p>
-              </div>
-
-              {/* Filter Tabs */}
-              <div className="flex items-center rounded-xl bg-neutral-100 p-1 text-xs font-bold text-neutral-600">
-                <button
-                  onClick={() => setFilterType("ALL")}
-                  className={`rounded-lg px-3 py-1.5 transition ${
-                    filterType === "ALL" ? "bg-white text-navy shadow-xs" : "hover:text-neutral-900"
-                  }`}
-                >
-                  All ({transactions.length})
-                </button>
-                <button
-                  onClick={() => setFilterType("CREDITS")}
-                  className={`rounded-lg px-3 py-1.5 transition ${
-                    filterType === "CREDITS"
-                      ? "bg-white text-emerald-700 shadow-xs"
-                      : "hover:text-neutral-900"
-                  }`}
-                >
-                  Credits
-                </button>
-                <button
-                  onClick={() => setFilterType("FEES")}
-                  className={`rounded-lg px-3 py-1.5 transition ${
-                    filterType === "FEES" ? "bg-white text-navy shadow-xs" : "hover:text-neutral-900"
-                  }`}
-                >
-                  Platform Fees
-                </button>
-              </div>
-            </div>
-
-            {filteredTransactions.length === 0 ? (
-              <div className="py-12 text-center text-xs text-neutral-400">
-                No transactions recorded under this filter yet.
-              </div>
-            ) : (
-              <div className="divide-y divide-neutral-100">
-                {filteredTransactions.map((tx) => {
-                  const amtMajor = Math.round(tx.amount / 100);
-                  const isCredit = tx.type === "REWARD" || tx.amount > 0;
-                  const isFee = tx.type === "PLATFORM_FEE";
-                  const dateStr = new Date(tx.createdAt).toLocaleDateString("en-IN", {
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  });
-
-                  return (
-                    <div
-                      key={tx.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-4 hover:bg-neutral-50/50 px-2 rounded-xl transition"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <p className="font-bold text-sm text-neutral-900">{tx.description}</p>
-                          {isFee ? (
-                            <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[10px] font-bold text-neutral-600">
-                              Fee Ledger
-                            </span>
-                          ) : isCredit ? (
-                            <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200">
-                              Reward Payout
-                            </span>
-                          ) : (
-                            <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                              Withdrawal
-                            </span>
+          {/* Earnings Table */}
+          <div className="rounded-2xl border border-navy/10 bg-white shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-surface text-neutral-500 font-bold uppercase tracking-wider border-b border-navy/10">
+                  <tr>
+                    <th className="p-4">Campaign</th>
+                    <th className="p-4">Verified Views</th>
+                    <th className="p-4">You Earned</th>
+                    <th className="p-4">Payout Status</th>
+                    <th className="p-4">UPI Reference / Date</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-100">
+                  {filteredRewards.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="p-8 text-center text-neutral-400">
+                        No earnings records match the selected filter yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredRewards.map((r) => (
+                      <tr key={r.id} className="hover:bg-neutral-50/60 transition">
+                        <td className="p-4">
+                          <p className="font-bold text-neutral-900">{r.campaign?.title || "Campaign"}</p>
+                          {r.publishedPost?.postUrl && (
+                            <a
+                              href={r.publishedPost.postUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-[11px] text-navy hover:underline mt-0.5"
+                            >
+                              View published clip <ExternalLink size={10} />
+                            </a>
                           )}
-                        </div>
-                        <p className="text-xs text-neutral-400">
-                          {dateStr}
-                          {tx.referenceId && ` • Ref: ${tx.referenceId.slice(0, 8)}...`}
-                        </p>
-                      </div>
-
-                      <div className="text-left sm:text-right">
-                        <span
-                          className={`text-sm font-black ${
-                            isFee
-                              ? "text-neutral-500"
-                              : isCredit
-                              ? "text-emerald-600"
-                              : "text-neutral-900"
-                          }`}
-                        >
-                          {isFee ? `₹${amtMajor.toLocaleString("en-IN")}` : `+₹${amtMajor.toLocaleString("en-IN")}`}
-                        </span>
-                        <p className="text-[11px] text-neutral-400">
-                          Balance: ₹{Math.round(tx.balance / 100).toLocaleString("en-IN")}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+                        </td>
+                        <td className="p-4 font-bold text-neutral-700">
+                          {(r.verifiedViews || 0).toLocaleString("en-IN")} views
+                        </td>
+                        <td className="p-4 font-black text-emerald-700 text-sm">
+                          ₹{Math.round(r.netAmount / 100).toLocaleString("en-IN")}
+                        </td>
+                        <td className="p-4">{statusBadge(r.status)}</td>
+                        <td className="p-4 text-neutral-500">
+                          {r.payoutReference && (
+                            <p className="font-mono text-[11px] font-bold text-neutral-800">
+                              Ref: {r.payoutReference}
+                            </p>
+                          )}
+                          <p className="text-[11px]">
+                            {new Date(r.creditedAt || r.createdAt).toLocaleDateString("en-IN", {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                            })}
+                          </p>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </>
-      )}
-
-      {/* ══════════════════════════════════════════════════
-          REQUEST PAYOUT MODAL
-      ══════════════════════════════════════════════════ */}
-      {isWithdrawOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-          <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-navy/10 space-y-5 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-navy/5 pb-3">
-              <div>
-                <h3 className="text-lg font-black text-neutral-900">Request Payout</h3>
-                <p className="text-xs text-neutral-400">
-                  Withdraw your credited balance to your bank account or UPI.
-                </p>
-              </div>
-              <button
-                onClick={() => setIsWithdrawOpen(false)}
-                className="text-neutral-400 hover:text-neutral-600 text-lg font-bold"
-              >
-                ✕
-              </button>
-            </div>
-
-            {withdrawSuccess ? (
-              <div className="rounded-xl bg-emerald-50 p-4 border border-emerald-200 text-xs text-emerald-800 space-y-2 text-center">
-                <CheckCircle2 size={32} className="mx-auto text-emerald-600" />
-                <p className="font-bold text-sm">Payout Initiated!</p>
-                <p>{withdrawSuccess}</p>
-              </div>
-            ) : (
-              <form onSubmit={handleRequestPayout} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold uppercase text-neutral-500 mb-1">
-                    Withdrawal Amount (INR)
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-3.5 top-2.5 text-sm font-bold text-neutral-400">
-                      ₹
-                    </span>
-                    <input
-                      type="number"
-                      required
-                      min={1}
-                      max={balanceMajor}
-                      value={withdrawAmount}
-                      onChange={(e) => setWithdrawAmount(e.target.value)}
-                      placeholder={`Max ₹${balanceMajor.toLocaleString("en-IN")}`}
-                      className="w-full rounded-xl border border-navy/10 bg-surface pl-8 pr-4 py-2.5 text-sm font-bold outline-none focus:border-navy"
-                    />
-                  </div>
-                  <p className="text-[11px] text-neutral-400 mt-1">
-                    Available balance: ₹{balanceMajor.toLocaleString("en-IN")}
-                  </p>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase text-neutral-500 mb-2">
-                    Payout Destination
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPayoutMethod("UPI")}
-                      className={`flex items-center justify-center gap-1.5 rounded-xl border p-2.5 text-xs font-bold transition ${
-                        payoutMethod === "UPI"
-                          ? "border-navy bg-navy-soft text-navy"
-                          : "border-navy/10 bg-white text-neutral-600 hover:bg-neutral-50"
-                      }`}
-                    >
-                      Instant UPI
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPayoutMethod("BANK")}
-                      className={`flex items-center justify-center gap-1.5 rounded-xl border p-2.5 text-xs font-bold transition ${
-                        payoutMethod === "BANK"
-                          ? "border-navy bg-navy-soft text-navy"
-                          : "border-navy/10 bg-white text-neutral-600 hover:bg-neutral-50"
-                      }`}
-                    >
-                      <Building size={14} /> Bank Transfer
-                    </button>
-                  </div>
-                </div>
-
-                {payoutMethod === "UPI" ? (
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-neutral-500 mb-1">
-                      UPI ID (VPA)
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. editor@okhdfcbank"
-                      value={upiId}
-                      onChange={(e) => setUpiId(e.target.value)}
-                      className="w-full rounded-xl border border-navy/10 bg-surface px-4 py-2.5 text-sm outline-none focus:border-navy"
-                    />
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-neutral-500 mb-1">
-                        Bank Account Number
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="Account number"
-                        value={bankAcc}
-                        onChange={(e) => setBankAcc(e.target.value)}
-                        className="w-full rounded-xl border border-navy/10 bg-surface px-4 py-2 text-sm outline-none focus:border-navy"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-neutral-500 mb-1">
-                        IFSC Code
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="e.g. HDFC0001234"
-                        value={ifsc}
-                        onChange={(e) => setIfsc(e.target.value.toUpperCase())}
-                        className="w-full rounded-xl border border-navy/10 bg-surface px-4 py-2 text-sm uppercase outline-none focus:border-navy"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                <div className="flex items-center justify-end gap-2 pt-3">
-                  <button
-                    type="button"
-                    onClick={() => setIsWithdrawOpen(false)}
-                    className="rounded-full border border-navy/10 px-4 py-2 text-xs font-bold text-neutral-600 hover:bg-neutral-50"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={withdrawLoading || !withdrawAmount}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-navy px-5 py-2 text-xs font-bold text-white hover:bg-navy/90 disabled:opacity-50 transition"
-                  >
-                    {withdrawLoading ? (
-                      <>
-                        <Loader2 size={13} className="animate-spin" /> Submitting...
-                      </>
-                    ) : (
-                      "Confirm Withdrawal"
-                    )}
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
       )}
     </div>
   );

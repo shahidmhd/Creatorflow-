@@ -16,6 +16,7 @@ import {
   TrendingUp,
   ChevronDown,
   Play,
+  Phone,
 } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { Footer, PublicNav, CampaignCard, CampaignCardData } from "./components";
@@ -107,19 +108,19 @@ const fallbackCampaigns: CampaignCardData[] = [
 const faqs = [
   {
     q: "How does the 3-step workflow work?",
-    a: "Brands deposit footage and fund an escrow pool. Certified editors apply and cut 9:16 vertical clips. When clips are published, our verification engine tracks views and releases 85% directly to editor wallets.",
+    a: "Brands share footage and launch a view-based campaign. Certified editors apply and cut 9:16 vertical clips. When clips are published, views are verified and earnings are paid manually via UPI.",
   },
   {
     q: "How much does Reviral charge?",
-    a: "Reviral retains 15% of verified payouts. If a clip gets no views, it costs nothing. Brands only pay for real, verified views.",
+    a: "Reviral adds a 15% platform fee on top of campaign budgets during creation. If a clip gets no views, it costs nothing. Brands only pay for real, verified views.",
   },
   {
-    q: "How do brands launch and fund campaigns?",
-    a: "Sign up as a brand, create a campaign brief, set your budget and view rate (e.g. ₹200 per 1,000 views). Editors apply, create clips, and post them with approved hashtags and mentions.",
+    q: "How do brands launch campaigns?",
+    a: "Book a quick onboarding call, get your work email approved, create a campaign brief, and set your budget and view rate (e.g. ₹200 per 1,000 views). Editors apply, create clips, and post them with approved mentions.",
   },
   {
     q: "How are editor payouts calculated?",
-    a: "Your verified views × your campaign rate per 1,000 = gross payout. Reviral deducts 15% platform fee and credits 85% straight to your wallet.",
+    a: "Your verified views × your campaign rate per 1,000 = your earned payout (up to the per-slot cap). Approved earnings are paid manually to your registered UPI ID.",
   },
 ];
 
@@ -165,7 +166,7 @@ function HomeContent() {
     initialFlow === "admin" ? "login" : auth?.endsWith("-login") || auth === "login" || auth === "signin" ? "login" : "create"
   );
   const [authFlow, setAuthFlow] = useState<"creator" | "editor" | "admin">(initialFlow);
-  const [form, setForm] = useState({ name: "", email: "", username: "", password: "" });
+  const [form, setForm] = useState({ name: "", email: "", username: "", password: "", phoneNumber: "", upiId: "" });
   const [authNotice, setAuthNotice] = useState("");
   const [campaigns, setCampaigns] = useState<CampaignCardData[]>([]);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -219,6 +220,10 @@ function HomeContent() {
           setAuthNotice("Please provide all required fields.");
           return;
         }
+        if (authFlow === "editor" && (!form.phoneNumber.trim() || !form.upiId.trim())) {
+          setAuthNotice("Please enter your Phone Number and UPI ID for manual payouts.");
+          return;
+        }
         const role = authFlow === "editor" ? "EDITOR" : "CREATOR";
         const fakeSupabaseId = "sb_" + Math.random().toString(36).substring(2, 11);
         const user = await authApi<UserSession>("/auth/register", {
@@ -228,6 +233,9 @@ function HomeContent() {
           username: form.username.trim(),
           password: form.password,
           role,
+          ...(authFlow === "editor"
+            ? { phoneNumber: form.phoneNumber.trim(), upiId: form.upiId.trim() }
+            : {}),
         });
         const token = "creatorflow_token_" + user.id;
         setAuthData(token, user);
@@ -425,6 +433,39 @@ function HomeContent() {
                   />
                 </div>
               </label>
+
+              {authMode === "create" && authFlow === "editor" && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="block">
+                    <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-neutral-500">Phone Number *</span>
+                    <div className="flex items-center gap-2 rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/5 px-3 py-2.5">
+                      <Phone className="text-blue-600 dark:text-blue-400 shrink-0" size={15} />
+                      <input
+                        required
+                        type="tel"
+                        value={form.phoneNumber}
+                        onChange={(e) => applyField("phoneNumber", e.target.value)}
+                        placeholder="+91 98765 43210"
+                        className="w-full bg-transparent text-sm outline-none placeholder:text-neutral-400 text-neutral-900 dark:text-white"
+                      />
+                    </div>
+                  </label>
+                  <label className="block">
+                    <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-neutral-500">UPI ID *</span>
+                    <div className="flex items-center gap-2 rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/5 px-3 py-2.5">
+                      <IndianRupee className="text-emerald-600 dark:text-emerald-400 shrink-0" size={15} />
+                      <input
+                        required
+                        type="text"
+                        value={form.upiId}
+                        onChange={(e) => applyField("upiId", e.target.value)}
+                        placeholder="name@okaxis"
+                        className="w-full bg-transparent text-sm outline-none placeholder:text-neutral-400 text-neutral-900 dark:text-white"
+                      />
+                    </div>
+                  </label>
+                </div>
+              )}
 
               <label className="block">
                 <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-neutral-500">Password</span>

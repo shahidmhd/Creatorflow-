@@ -74,7 +74,7 @@ interface SubmissionItem {
 interface DashboardStats {
   activeCampaigns: number;
   totalPoolRemaining: number;
-  walletBalance?: number;
+  totalEarnedByEditors?: number;
   totalViewsDelivered: number;
   totalSpentThisMonth: number;
   totalApplications: number;
@@ -87,7 +87,7 @@ export default function CreatorOverviewPage() {
   const [stats, setStats] = useState<DashboardStats>({
     activeCampaigns: 0,
     totalPoolRemaining: 0,
-    walletBalance: 0,
+    totalEarnedByEditors: 0,
     totalViewsDelivered: 0,
     totalSpentThisMonth: 0,
     totalApplications: 0,
@@ -113,25 +113,20 @@ export default function CreatorOverviewPage() {
         pendingSubmissions: SubmissionItem[];
         recentCampaigns: CampaignItem[];
       }>("/campaigns/creator/overview").catch(async () => {
-        // Fallback to individual endpoints if aggregated overview is unreachable
-        const [camps, walletData] = await Promise.all([
-          api<CampaignItem[]>("/campaigns/mine?limit=20").catch(() => [] as CampaignItem[]),
-          api<{ balance: number }>("/wallet").catch(() => null),
-        ]);
+        const camps = await api<CampaignItem[]>("/campaigns/mine?limit=20").catch(() => [] as CampaignItem[]);
         const campaignList = Array.isArray(camps) ? camps : [];
         const activeCount = campaignList.filter((c) => c.status === "PUBLISHED").length;
         const totalApps = campaignList.reduce((sum, c) => sum + (c._count?.applications ?? 0), 0);
         const activePool =
           campaignList
             .filter((c) => c.status === "PUBLISHED")
-            .reduce((sum, c) => sum + (c.editorRewardPoolRemaining ?? c.editorRewardPool ?? c.campaignFund ?? c.rewardAmount ?? 0), 0) / 100;
-        const walletBalMajor = walletData?.balance ? Math.round(walletData.balance / 100) : 0;
+            .reduce((sum, c) => sum + (c.editorRewardPoolRemaining ?? c.editorRewardPool ?? c.rewardAmount ?? 0), 0) / 100;
 
         return {
           stats: {
             activeCampaigns: activeCount,
             totalPoolRemaining: Math.round(activePool),
-            walletBalance: walletBalMajor,
+            totalEarnedByEditors: 0,
             totalViewsDelivered: 0,
             totalSpentThisMonth: 0,
             totalApplications: totalApps,
@@ -208,9 +203,9 @@ export default function CreatorOverviewPage() {
       Icon: Video,
     },
     {
-      title: "Total Pool Remaining",
-      value: `₹${stats.totalPoolRemaining.toLocaleString("en-IN")}`,
-      subtitle: "Across active campaigns",
+      title: "Total Earned by Editors",
+      value: `₹${(stats.totalEarnedByEditors ?? stats.totalSpentThisMonth).toLocaleString("en-IN")}`,
+      subtitle: "Verified view earnings across campaigns",
       Icon: IndianRupee,
     },
     {
@@ -474,10 +469,10 @@ export default function CreatorOverviewPage() {
 
               <div className="divide-y divide-neutral-100">
                 {campaigns.map((c) => {
-                  const gross = Math.round((c.editorRewardPool || c.campaignFund || c.rewardAmount) / 100);
-                  const remainingPool = c.editorRewardPoolRemaining !== undefined
-                    ? Math.round(c.editorRewardPoolRemaining / 100)
-                    : gross;
+                  const pool = Math.round((c.editorRewardPool || c.rewardAmount) / 100);
+                  const earned = c.editorRewardPoolRemaining !== undefined
+                    ? Math.max(0, pool - Math.round(c.editorRewardPoolRemaining / 100))
+                    : 0;
                   return (
                     <div
                       key={c.id}
@@ -491,7 +486,7 @@ export default function CreatorOverviewPage() {
                           {c.title}
                         </Link>
                         <p className="text-xs text-neutral-400 mt-0.5">
-                          {c.socialPlatform} · {c.category} · Pool: ₹{remainingPool.toLocaleString("en-IN")} left of ₹{gross.toLocaleString("en-IN")}
+                          {c.socialPlatform} · {c.category} · Fund: ₹{pool.toLocaleString("en-IN")} · Editors Earned: ₹{earned.toLocaleString("en-IN")}
                         </p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">

@@ -11,7 +11,7 @@ export const adminService = {
       usersByRole,
       campaigns,
       rewards,
-      wallets,
+      pendingManualPayoutAgg,
       campaignFundSum,
       platformFeeSum,
       disbursedSum,
@@ -25,9 +25,9 @@ export const adminService = {
       prisma.user.groupBy({ by: ["role"], _count: true }),
       prisma.campaign.groupBy({ by: ["status"], _count: true }),
       prisma.reward.groupBy({ by: ["status"], _count: true }),
-      prisma.wallet.aggregate({ _sum: { balance: true } }),
+      prisma.reward.aggregate({ _sum: { netAmount: true }, _count: true, where: { status: "APPROVED" } }),
       prisma.campaign.aggregate({ _sum: { campaignFund: true } }),
-      prisma.reward.aggregate({ _sum: { platformFee: true }, where: { status: "CREDITED" } }),
+      prisma.reward.aggregate({ _sum: { platformFee: true }, where: { status: { in: ["APPROVED", "CREDITED"] } } }),
       prisma.reward.aggregate({ _sum: { netAmount: true }, where: { status: "CREDITED" } }),
       prisma.contentSubmission.count(),
       prisma.publishedPost.count(),
@@ -63,7 +63,8 @@ export const adminService = {
       completedCampaigns: completedCampaignsCount,
       pausedCampaigns: pausedCampaignsCount,
       draftCampaigns: draftCampaignsCount,
-      totalWalletBalance: wallets._sum.balance ?? 0,
+      pendingManualPayouts: pendingManualPayoutAgg._sum.netAmount ?? 0,
+      pendingManualPayoutsCount: pendingManualPayoutAgg._count ?? 0,
       totalGMV: campaignFundSum._sum.campaignFund ?? 0,
       totalPlatformFeesEarned: platformFeeSum._sum.platformFee ?? 0,
       totalDisbursedToEditors: disbursedSum._sum.netAmount ?? 0,
@@ -80,7 +81,17 @@ export const adminService = {
     const [users, total] = await Promise.all([
       prisma.user.findMany({
         where,
-        select: { id: true, name: true, username: true, email: true, role: true, isActive: true, createdAt: true },
+        select: {
+          id: true,
+          name: true,
+          username: true,
+          email: true,
+          phoneNumber: true,
+          role: true,
+          isActive: true,
+          createdAt: true,
+          editorProfile: { select: { upiId: true } },
+        },
         orderBy: { createdAt: "desc" },
         skip: (page - 1) * limit,
         take: limit,
@@ -128,12 +139,22 @@ export const adminService = {
     return updated;
   },
 
-  async getAllRewards(page = 1, limit = 20) {
+  async getAllRewards(page = 1, limit = 50) {
     const [rewards, total] = await Promise.all([
       prisma.reward.findMany({
         include: {
-          campaign: { select: { title: true } },
-          editor: { select: { name: true, username: true } },
+          campaign: { select: { id: true, title: true, socialPlatform: true } },
+          editor: {
+            select: {
+              id: true,
+              name: true,
+              username: true,
+              email: true,
+              phoneNumber: true,
+              editorProfile: { select: { upiId: true } },
+            },
+          },
+          publishedPost: { select: { id: true, postUrl: true, verifiedViews: true } },
         },
         orderBy: { createdAt: "desc" },
         skip: (page - 1) * limit,
@@ -187,30 +208,33 @@ export const adminService = {
   },
 
   async getRevenueAnalytics(timeframe = "monthly") {
-    const [rewards, campaigns, creditedAgg, totalCampaignFundAgg] = await Promise.all([
+    const [rewards, approvedAgg, creditedAgg, totalCampaignFundAgg] = await Promise.all([
       prisma.reward.findMany({
-        where: { status: "CREDITED" },
+        where: { status: { in: ["APPROVED", "CREDITED", "PENDING"] } },
         include: {
           campaign: {
             include: {
               creator: { select: { id: true, name: true, username: true, email: true } },
             },
           },
-          editor: { select: { id: true, name: true, username: true, email: true } },
+          editor: {
+            select: {
+              id: true,
+              name: true,
+              username: true,
+              email: true,
+              phoneNumber: true,
+              editorProfile: { select: { upiId: true } },
+            },
+          },
+          publishedPost: { select: { postUrl: true } },
         },
-        orderBy: { creditedAt: "desc" },
+        orderBy: { createdAt: "desc" },
       }),
-      prisma.campaign.findMany({
-        select: {
-          id: true,
-          title: true,
-          status: true,
-          campaignFund: true,
-          rewardAmount: true,
-          platformFee: true,
-          createdAt: true,
-          creator: { select: { id: true, name: true, username: true } },
-        },
+      prisma.reward.aggregate({
+        where: { status: "APPROVED" },
+        _sum: { grossAmount: true, platformFee: true, netAmount: true },
+        _count: true,
       }),
       prisma.reward.aggregate({
         where: { status: "CREDITED" },
@@ -223,10 +247,10 @@ export const adminService = {
     ]);
 
     const totalGMV = totalCampaignFundAgg._sum.campaignFund ?? 0;
-    const totalPlatformFees = creditedAgg._sum.platformFee ?? 0;
+    const totalPlatformFees = (creditedAgg._sum.platformFee ?? 0) + (approvedAgg._sum.platformFee ?? 0);
     const totalDisbursedToEditors = creditedAgg._sum.netAmount ?? 0;
-    const totalDisbursedGross = creditedAgg._sum.grossAmount ?? 0;
-    const pendingEscrow = Math.max(0, totalGMV - totalDisbursedGross);
+    const pendingManualPayouts = approvedAgg._sum.netAmount ?? 0;
+    const settledRewards = rewards.filter((r) => r.status === "CREDITED" || r.status === "APPROVED");
 
     const now = new Date();
     const tf = timeframe.toLowerCase();
@@ -322,7 +346,7 @@ export const adminService = {
       }
     }
 
-    rewards.forEach((r) => {
+    settledRewards.forEach((r) => {
       const date = r.creditedAt ? new Date(r.creditedAt) : new Date(r.createdAt);
       for (const bucket of chartBuckets) {
         if (date >= bucket.startDate && date <= bucket.endDate) {
@@ -338,7 +362,7 @@ export const adminService = {
     const periodStart = chartBuckets.length > 0 ? chartBuckets[0].startDate : new Date(0);
     const periodEnd = chartBuckets.length > 0 ? chartBuckets[chartBuckets.length - 1].endDate : new Date();
 
-    const periodRewards = rewards.filter((r) => {
+    const periodRewards = settledRewards.filter((r) => {
       const d = r.creditedAt ? new Date(r.creditedAt) : new Date(r.createdAt);
       return d >= periodStart && d <= periodEnd;
     });
@@ -352,7 +376,7 @@ export const adminService = {
       : 0;
 
     const campaignRevenueMap = new Map<string, { id: string; title: string; creatorName: string; totalRevenue: number; totalDisbursed: number; transactionCount: number }>();
-    rewards.forEach((r) => {
+    settledRewards.forEach((r) => {
       const cId = r.campaignId;
       const existing = campaignRevenueMap.get(cId) ?? {
         id: cId,
@@ -383,6 +407,10 @@ export const adminService = {
       editorId: r.editorId,
       editorName: r.editor?.name ?? "Unknown Editor",
       editorUsername: r.editor?.username ?? "editor",
+      editorPhone: r.editor?.phoneNumber ?? null,
+      editorUpiId: r.editor?.editorProfile?.upiId ?? null,
+      postUrl: r.publishedPost?.postUrl ?? null,
+      payoutReference: r.payoutReference ?? null,
       verifiedViews: r.verifiedViews,
       grossAmount: r.grossAmount,
       platformFee: r.platformFee,
@@ -397,7 +425,8 @@ export const adminService = {
         totalGMV,
         totalPlatformFees,
         totalDisbursedToEditors,
-        pendingEscrow,
+        pendingManualPayouts,
+        pendingManualPayoutsCount: approvedAgg._count ?? 0,
         takeRate: 15,
         timeframe: tf,
         periodGMV,

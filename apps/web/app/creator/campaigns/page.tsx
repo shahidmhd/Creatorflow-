@@ -213,12 +213,8 @@ export default function CreatorCampaignsListPage() {
       ) : (
         <div className="space-y-3">
           {filtered.map((c) => {
-            const fundMajor = Math.round((c.campaignFund ?? c.rewardAmount) / 100);
-            const poolMajor = Math.round((c.editorRewardPool ?? Math.floor(fundMajor * 85 * 100)) / 100);
-            const poolRemainingMajor =
-              c.editorRewardPoolRemaining !== undefined
-                ? Math.round(c.editorRewardPoolRemaining / 100)
-                : poolMajor;
+            const poolMajor = Math.round((c.editorRewardPool ?? c.rewardAmount) / 100);
+            const paidMajor = Math.round((c.totalPaidNet ?? 0) / 100);
             const deadlineDate = new Date(c.deadline).toLocaleDateString("en-IN", {
               day: "numeric",
               month: "short",
@@ -290,10 +286,10 @@ export default function CreatorCampaignsListPage() {
                 <div className="flex items-center justify-between sm:justify-end gap-5 border-t sm:border-t-0 pt-3 sm:pt-0 border-navy/5 flex-wrap">
                   <div className="text-left sm:text-right">
                     <p className="text-[10px] text-neutral-400 font-bold uppercase tracking-wider">
-                      Editor Pool (Remaining)
+                      Editor Fund / Earned
                     </p>
                     <p className="text-sm font-black text-neutral-900">
-                      ₹{poolRemainingMajor.toLocaleString("en-IN")}{" "}
+                      ₹{paidMajor.toLocaleString("en-IN")}{" "}
                       <span className="text-xs font-normal text-neutral-500">
                         / ₹{poolMajor.toLocaleString("en-IN")}
                       </span>

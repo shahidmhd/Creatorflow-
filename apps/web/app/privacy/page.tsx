@@ -79,9 +79,9 @@ export default function PrivacyPolicyPage() {
                 </div>
 
                 <div className="rounded-2xl bg-neutral-50 dark:bg-white/5 p-4 border border-neutral-100 dark:border-white/5">
-                  <h3 className="font-bold text-neutral-900 dark:text-white">C. Financial &amp; Payout Information</h3>
+                  <h3 className="font-bold text-neutral-900 dark:text-white">C. Payout Information</h3>
                   <p className="mt-1 text-xs sm:text-sm text-neutral-600 dark:text-neutral-300">
-                    To process escrow deposits and distribute the 85% editor payouts, we securely handle transaction records, bank transfer details, UPI IDs, and billing statements through certified payment gateways. We never store raw credit card numbers on our servers.
+                    To coordinate manual payouts for verified editor earnings, we collect your UPI ID and phone number. We never store raw credit card numbers on our servers.
                   </p>
                 </div>
 
@@ -104,9 +104,9 @@ export default function PrivacyPolicyPage() {
                 {[
                   "Facilitating video editing campaigns, matching editors with suitable video footage.",
                   "Verifying legitimate, human-generated views across social platforms.",
-                  "Operating our secure escrow system and calculating accurate payouts (85% editor share / 15% platform fee).",
+                  "Calculating verified clip earnings and processing manual UPI payouts.",
                   "Preventing fraud, bot farming, duplicate link submissions, and malicious activity.",
-                  "Sending important transaction notifications, campaign approval alerts, and wallet status updates.",
+                  "Sending important campaign approval alerts and payout status updates.",
                   "Improving site speed, reliability, and user interface responsiveness.",
                 ].map((item, idx) => (
                   <li key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm">
@@ -127,7 +127,7 @@ export default function PrivacyPolicyPage() {
               </p>
               <ul className="mt-3 list-disc list-inside space-y-2 text-xs sm:text-sm text-neutral-600 dark:text-neutral-300">
                 <li><strong>Between Campaign Participants:</strong> Video editors receive access to brand footage and campaign parameters. Brands can see editor submissions, public links, and verified analytics.</li>
-                <li><strong>Payment Processors:</strong> Trusted banking and payment gateways to complete deposits and wallet withdrawals.</li>
+                <li><strong>Manual Payout Administration:</strong> Authorized Reviral operations staff use your UPI ID and phone number solely to settle approved editor earnings.</li>
                 <li><strong>Legal Requirements:</strong> When mandated by law, court orders, or regulations to protect our rights, users, or public safety.</li>
               </ul>
             </section>

@@ -333,8 +333,10 @@ export default function EditorSubmissionsPage() {
           </div>
         ) : (
           submissions.map((sub) => {
-            const gross = (sub.campaign?.rewardAmount ?? 0) / 100;
-            const editorEarning = Math.floor(gross * 0.85);
+            const rewardEarnedMajor = sub.publishedPost?.reward
+              ? Math.round(sub.publishedPost.reward.netAmount / 100)
+              : null;
+            const rewardStatus = sub.publishedPost?.reward?.status;
 
             return (
               <div key={sub.id} className="rounded-2xl border border-navy/10 bg-white p-6 shadow-sm space-y-4">
@@ -346,12 +348,16 @@ export default function EditorSubmissionsPage() {
                     </div>
                     <p className="text-xs text-neutral-400 mt-0.5">Creator: {sub.campaign?.creator?.name ?? "Creator"}</p>
                   </div>
-                  <div className="text-right">
-                    <span className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-                      Your Earning (85%)
-                    </span>
-                    <span className="text-base font-black text-emerald-600">₹{editorEarning.toLocaleString("en-IN")}</span>
-                  </div>
+                  {rewardEarnedMajor !== null && (
+                    <div className="text-right">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                        You Earned
+                      </span>
+                      <span className="text-base font-black text-emerald-600">
+                        ₹{rewardEarnedMajor.toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="rounded-xl bg-surface p-3 text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -390,10 +396,10 @@ export default function EditorSubmissionsPage() {
                 {sub.status === "APPROVED" && (
                   <div className="rounded-xl border border-dashed border-navy/20 p-4 space-y-3 bg-navy-soft/20">
                     <div className="flex items-center gap-2 text-xs font-bold text-navy">
-                      <Sparkles size={14} /> Next Step: Publish Content & Submit URL for Verification
+                      <Sparkles size={14} /> Next Step: Publish Content &amp; Submit URL for Verification
                     </div>
                     <p className="text-xs text-neutral-500">
-                      Your content has been approved! Publish it on the platform, then paste the public link below so the creator can verify and release your reward.
+                      Your content has been approved! Publish it on the platform, then paste the public link below so the brand can verify views and approve your manual UPI payout.
                     </p>
 
                     {sub.publishedPost ? (
@@ -421,15 +427,19 @@ export default function EditorSubmissionsPage() {
                               <div className="flex items-center gap-2">
                                 <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
                                 <span className="text-xs font-bold text-emerald-950">
-                                  Verified Performance & Payout Breakdown
+                                  Verified Performance &amp; Payout Status
                                 </span>
                               </div>
                               <span className="rounded-full bg-emerald-600 text-white px-2.5 py-0.5 text-[10px] font-black uppercase">
-                                ✓ Credited to Wallet
+                                {rewardStatus === "CREDITED"
+                                  ? "✓ Paid via UPI"
+                                  : rewardStatus === "APPROVED"
+                                  ? "Queued for Manual UPI Payout"
+                                  : "Pending Brand Approval"}
                               </span>
                             </div>
 
-                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1 text-xs">
+                            <div className="grid grid-cols-2 gap-3 pt-1 text-xs">
                               <div>
                                 <span className="block text-[10px] font-bold uppercase text-emerald-800/70">
                                   Verified Views
@@ -440,25 +450,17 @@ export default function EditorSubmissionsPage() {
                               </div>
                               <div>
                                 <span className="block text-[10px] font-bold uppercase text-emerald-800/70">
-                                  Editor Payout (85%)
+                                  You Earned
                                 </span>
                                 <span className="text-base font-black text-emerald-700">
-                                  ₹{Math.round((sub.publishedPost.reward?.netAmount ?? editorEarning * 100) / 100).toLocaleString("en-IN")}
-                                </span>
-                              </div>
-                              <div>
-                                <span className="block text-[10px] font-bold uppercase text-emerald-800/70">
-                                  Platform Fee (15%)
-                                </span>
-                                <span className="text-base font-black text-neutral-600">
-                                  ₹{Math.round((sub.publishedPost.reward?.platformFee ?? 0) / 100).toLocaleString("en-IN")}
+                                  ₹{(rewardEarnedMajor ?? 0).toLocaleString("en-IN")}
                                 </span>
                               </div>
                             </div>
                           </div>
                         ) : (
                           <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 p-2.5 rounded-lg font-medium">
-                            URL submitted. Awaiting creator view verification to calculate and release your reward.
+                            URL submitted. Awaiting brand view verification to calculate your payout.
                           </p>
                         )}
                       </div>

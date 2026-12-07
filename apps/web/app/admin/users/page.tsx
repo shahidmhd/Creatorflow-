@@ -161,6 +161,7 @@ export default function AdminUsersPage() {
               <tr>
                 <th className="p-4">User</th>
                 <th className="p-4">Role</th>
+                <th className="p-4">Phone &amp; UPI ID</th>
                 <th className="p-4">Account Status</th>
                 <th className="p-4">Joined Date</th>
                 <th className="p-4 text-right">Moderation Actions</th>
@@ -169,14 +170,14 @@ export default function AdminUsersPage() {
             <tbody className="divide-y divide-neutral-100">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-neutral-400">
+                  <td colSpan={6} className="p-8 text-center text-neutral-400">
                     <RefreshCw size={20} className="mx-auto animate-spin mb-2 text-navy" />
                     Loading real users from database...
                   </td>
                 </tr>
               ) : filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-neutral-400">
+                  <td colSpan={6} className="p-8 text-center text-neutral-400">
                     No users match your search and filter criteria.
                   </td>
                 </tr>
@@ -209,6 +210,23 @@ export default function AdminUsersPage() {
                       >
                         {u.role}
                       </span>
+                    </td>
+
+                    <td className="p-4">
+                      {u.role === "EDITOR" ? (
+                        <div className="space-y-0.5 text-[11px]">
+                          <p className="font-mono font-bold text-emerald-700">
+                            {u.editorProfile?.upiId || <span className="text-neutral-400 font-sans font-normal">No UPI ID</span>}
+                          </p>
+                          <p className="text-neutral-500">
+                            {u.phoneNumber || "No phone"}
+                          </p>
+                        </div>
+                      ) : (
+                        <span className="text-neutral-400 text-[11px]">
+                          {u.phoneNumber || "—"}
+                        </span>
+                      )}
                     </td>
 
                     <td className="p-4">

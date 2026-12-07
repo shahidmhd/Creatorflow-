@@ -9,26 +9,37 @@ describe("Submission Lifecycle & Reward Integrity Integration Tests", () => {
   let creatorId: string;
   let editorId: string;
   let otherEditorId: string;
+  let adminId: string;
   let creatorToken: string;
   let editorToken: string;
   let otherEditorToken: string;
+  let adminToken: string;
 
   beforeAll(async () => {
     // Clean up
-    await prisma.walletTransaction.deleteMany({
-      where: { wallet: { user: { email: { in: ["test_sub_creator@test.com", "test_sub_editor@test.com", "test_sub_other@test.com"] } } } },
-    });
-    await prisma.wallet.deleteMany({
-      where: { user: { email: { in: ["test_sub_creator@test.com", "test_sub_editor@test.com", "test_sub_other@test.com"] } } },
-    });
     await prisma.reward.deleteMany({ where: { campaign: { title: { startsWith: "[SUB_TEST]" } } } });
     await prisma.publishedPost.deleteMany({ where: { campaign: { title: { startsWith: "[SUB_TEST]" } } } });
     await prisma.contentSubmission.deleteMany({ where: { campaign: { title: { startsWith: "[SUB_TEST]" } } } });
     await prisma.campaignApplication.deleteMany({ where: { campaign: { title: { startsWith: "[SUB_TEST]" } } } });
     await prisma.campaign.deleteMany({ where: { title: { startsWith: "[SUB_TEST]" } } });
-    await prisma.user.deleteMany({
-      where: { email: { in: ["test_sub_creator@test.com", "test_sub_editor@test.com", "test_sub_other@test.com"] } },
+    await prisma.editorProfile.deleteMany({
+      where: { user: { email: { in: ["test_sub_editor@test.com", "test_sub_other@test.com"] } } },
     });
+    await prisma.user.deleteMany({
+      where: { email: { in: ["test_sub_creator@test.com", "test_sub_editor@test.com", "test_sub_other@test.com", "test_sub_admin@test.com"] } },
+    });
+
+    const admin = await prisma.user.create({
+      data: {
+        supabaseId: "test-sub-admin-id",
+        email: "test_sub_admin@test.com",
+        name: "Sub Test Admin",
+        username: "testadmin_sub",
+        role: "ADMIN",
+      },
+    });
+    adminId = admin.id;
+    adminToken = `creatorflow_token_${admin.id}`;
 
     // Create Creator
     const creator = await prisma.user.create({
@@ -43,15 +54,16 @@ describe("Submission Lifecycle & Reward Integrity Integration Tests", () => {
     creatorId = creator.id;
     creatorToken = `creatorflow_token_${creator.id}`;
 
-    // Create Editor
+    // Create Editor with phone and UPI ID
     const editor = await prisma.user.create({
       data: {
         supabaseId: "test-sub-editor-id",
         email: "test_sub_editor@test.com",
         name: "Sub Test Editor",
         username: "testeditor_sub",
+        phoneNumber: "+91 9876543210",
         role: "EDITOR",
-        wallet: { create: { balance: 0, currency: "INR" } },
+        editorProfile: { create: { upiId: "subeditor@okaxis" } },
       },
     });
     editorId = editor.id;
@@ -65,7 +77,6 @@ describe("Submission Lifecycle & Reward Integrity Integration Tests", () => {
         name: "Other Editor",
         username: "testother_sub",
         role: "EDITOR",
-        wallet: { create: { balance: 0, currency: "INR" } },
       },
     });
     otherEditorId = other.id;
@@ -73,18 +84,13 @@ describe("Submission Lifecycle & Reward Integrity Integration Tests", () => {
   });
 
   afterAll(async () => {
-    await prisma.walletTransaction.deleteMany({
-      where: { wallet: { user: { id: { in: [creatorId, editorId, otherEditorId] } } } },
-    });
-    await prisma.wallet.deleteMany({
-      where: { user: { id: { in: [creatorId, editorId, otherEditorId] } } },
-    });
     await prisma.reward.deleteMany({ where: { campaign: { title: { startsWith: "[SUB_TEST]" } } } });
     await prisma.publishedPost.deleteMany({ where: { campaign: { title: { startsWith: "[SUB_TEST]" } } } });
     await prisma.contentSubmission.deleteMany({ where: { campaign: { title: { startsWith: "[SUB_TEST]" } } } });
     await prisma.campaignApplication.deleteMany({ where: { campaign: { title: { startsWith: "[SUB_TEST]" } } } });
     await prisma.campaign.deleteMany({ where: { title: { startsWith: "[SUB_TEST]" } } });
-    await prisma.user.deleteMany({ where: { id: { in: [creatorId, editorId, otherEditorId] } } });
+    await prisma.editorProfile.deleteMany({ where: { userId: { in: [editorId, otherEditorId] } } });
+    await prisma.user.deleteMany({ where: { id: { in: [creatorId, editorId, otherEditorId, adminId] } } });
     await prisma.$disconnect();
   });
 
@@ -240,41 +246,23 @@ describe("Submission Lifecycle & Reward Integrity Integration Tests", () => {
     expect(verifyRes.status).toBe(200);
     expect(verifyRes.body.data.status).toBe("VERIFIED");
 
-    // Check reward in DB
+    // Check reward in DB (100% editor rate + 15% platform fee)
     const reward = await prisma.reward.findUnique({
       where: { publishedPostId: postId },
     });
     expect(reward).toBeDefined();
-    expect(reward!.grossAmount).toBe(100000); // ₹1,000 in paise
-    expect(reward!.platformFee).toBe(15000);  // 15% = ₹150 in paise
-    expect(reward!.netAmount).toBe(85000);    // 85% = ₹850 in paise
+    expect(reward!.netAmount).toBe(100000);   // ₹1,000 editor earned in paise
+    expect(reward!.platformFee).toBe(15000); // +15% = ₹150 in paise
+    expect(reward!.grossAmount).toBe(115000); // ₹1,150 total
     expect(reward!.status).toBe(RewardStatus.PENDING);
 
-    // 9. Creator approves reward
+    // 9. Creator approves reward -> moves to APPROVED (manual UPI queue)
     const approveRewardRes = await request(app)
       .post(`/api/v1/rewards/${reward!.id}/approve`)
       .set("Authorization", `Bearer ${creatorToken}`);
 
     expect(approveRewardRes.status).toBe(200);
-    expect(approveRewardRes.body.data.status).toBe("CREDITED");
-
-    // Verify Editor's wallet was credited exactly 85000 paise (₹850)
-    const wallet = await prisma.wallet.findUnique({
-      where: { userId: editorId },
-    });
-    expect(wallet!.balance).toBe(85000);
-
-    // Verify wallet transaction ledger
-    const txs = await prisma.walletTransaction.findMany({
-      where: { walletId: wallet!.id },
-    });
-    expect(txs.length).toBe(2);
-    const rewardTx = txs.find((t) => t.type === "REWARD");
-    const feeTx = txs.find((t) => t.type === "PLATFORM_FEE");
-    expect(rewardTx).toBeDefined();
-    expect(rewardTx!.amount).toBe(85000);
-    expect(feeTx).toBeDefined();
-    expect(feeTx!.amount).toBe(15000);
+    expect(approveRewardRes.body.data.status).toBe(RewardStatus.APPROVED);
 
     // 10. Attempting to approve reward again fails with 409
     const secondApprove = await request(app)
@@ -282,13 +270,17 @@ describe("Submission Lifecycle & Reward Integrity Integration Tests", () => {
       .set("Authorization", `Bearer ${creatorToken}`);
 
     expect(secondApprove.status).toBe(409);
-    expect(secondApprove.body.error).toContain("Reward is already CREDITED");
+    expect(secondApprove.body.error).toContain("Reward is already APPROVED");
 
-    // Wallet balance remains strictly 85000
-    const finalWallet = await prisma.wallet.findUnique({
-      where: { userId: editorId },
-    });
-    expect(finalWallet!.balance).toBe(85000);
+    // 11. Admin marks payout as paid manually via UPI
+    const markPaidRes = await request(app)
+      .post(`/api/v1/admin/rewards/${reward!.id}/mark-paid`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ payoutReference: "UTR123456789" });
+
+    expect(markPaidRes.status).toBe(200);
+    expect(markPaidRes.body.data.status).toBe(RewardStatus.CREDITED);
+    expect(markPaidRes.body.data.payoutReference).toBe("UTR123456789");
   });
 
   it("handles concurrent reward approval race condition atomically", async () => {
@@ -300,7 +292,8 @@ describe("Submission Lifecycle & Reward Integrity Integration Tests", () => {
         description: "Test reward concurrency",
         category: "Tech",
         socialPlatform: "Instagram",
-        rewardAmount: 200000, // ₹2,000 = 200000 paise (85% = 170000 paise)
+        rewardAmount: 200000, // ₹2,000 = 200000 paise
+        editorRewardPool: 200000,
         deadline: new Date(Date.now() + 86400000),
         status: CampaignStatus.PUBLISHED,
       },
@@ -328,9 +321,6 @@ describe("Submission Lifecycle & Reward Integrity Integration Tests", () => {
 
     const reward = await rewardService.createPending(post.id, campaign.id, editorId, 200000);
 
-    const initialWallet = await prisma.wallet.findUnique({ where: { userId: editorId } });
-    const initialBalance = initialWallet!.balance;
-
     // Fire 2 simultaneous reward approve calls
     const results = await Promise.allSettled([
       rewardService.approve(reward.id, creatorId),
@@ -343,8 +333,7 @@ describe("Submission Lifecycle & Reward Integrity Integration Tests", () => {
     expect(fulfilled.length).toBe(1);
     expect(rejected.length).toBe(1);
 
-    // Verify wallet was only credited once: initialBalance + 170000
-    const finalWallet = await prisma.wallet.findUnique({ where: { userId: editorId } });
-    expect(finalWallet!.balance).toBe(initialBalance + 170000);
+    const updatedReward = await prisma.reward.findUnique({ where: { id: reward.id } });
+    expect(updatedReward!.status).toBe(RewardStatus.APPROVED);
   });
 });

@@ -6,46 +6,27 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Image as ImageIcon,
-  Sparkles,
   UploadCloud,
   Video,
   CheckCircle,
-  Users,
   Calculator,
   Info,
   AlertCircle,
-  Wallet as WalletIcon,
-  Plus,
   Loader2,
   Trash2,
   Bold,
   Italic,
   List,
   ListOrdered,
-  FileText,
-  ExternalLink,
 } from "lucide-react";
 import { api, ApiError } from "@/app/api";
-
-interface WalletData {
-  id: string;
-  balance: number;
-  currency: string;
-}
 
 export default function NewCampaignPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [wallet, setWallet] = useState<WalletData | null>(null);
-  const [walletLoading, setWalletLoading] = useState(true);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
-
-  // Quick Add Funds inside page
-  const [isAddFundsOpen, setIsAddFundsOpen] = useState(false);
-  const [depositAmount, setDepositAmount] = useState<number | string>(10000);
-  const [depositing, setDepositing] = useState(false);
 
   const [form, setForm] = useState({
     title: "",
@@ -65,31 +46,22 @@ export default function NewCampaignPage() {
 
   const guidelinesTextareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // Load wallet balance on mount
+  // Set default deadline on mount
   useEffect(() => {
-    api<WalletData>("/wallet")
-      .then((data) => setWallet(data))
-      .catch((err) => console.warn("Failed to load wallet balance:", err))
-      .finally(() => setWalletLoading(false));
-
-    // Default deadline to 7 days from now
     const sevenDaysLater = new Date(Date.now() + 86400000 * 7);
     const tzOffset = sevenDaysLater.getTimezoneOffset() * 60000;
     const localISOTime = new Date(sevenDaysLater.getTime() - tzOffset).toISOString().slice(0, 16);
     setForm((prev) => ({ ...prev, deadline: localISOTime }));
   }, []);
 
-  // Financial Calculations
+  // Financial Calculations (100% of entered fund goes to editors; +15% platform fee shown pre-publish)
   const fund = Math.max(0, Number(form.campaignFundMajor) || 0);
   const slots = Math.max(1, Number(form.editorSlots) || 1);
-  const platformFee = Math.floor(fund * 0.15); // 15% platform fee
-  const editorRewardPool = fund - platformFee; // 85% editor pool
-  const maxEditorEarning = Math.floor(editorRewardPool / slots);
+  const platformFee = Math.floor(fund * 0.15); // +15% platform fee
+  const totalWithPlatformFee = fund + platformFee;
+  const maxEditorEarning = Math.floor(fund / slots);
   const ratePer1k = Math.max(0, Number(form.earningRatePer1000ViewsMajor) || 0);
   const viewsCap = ratePer1k > 0 ? Math.round((maxEditorEarning / ratePer1k) * 1000) : 0;
-
-  const walletBalanceMajor = wallet ? Math.floor(wallet.balance / 100) : 0;
-  const isInsufficientWallet = fund > walletBalanceMajor;
 
   // Cloudinary image upload handler using direct backend endpoint
   const handleThumbnailUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -138,32 +110,6 @@ export default function NewCampaignPage() {
     }
   };
 
-  // Quick Deposit flow
-  const handleQuickDeposit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const amt = Number(depositAmount);
-    if (!amt || amt <= 0) return;
-
-    setDepositing(true);
-    try {
-      const res = await api<{ wallet: WalletData }>("/wallet/add-funds", {
-        method: "POST",
-        body: JSON.stringify({
-          amount: Math.round(amt * 100),
-          description: `Direct deposit for campaign creation`,
-        }),
-      });
-      if (res?.wallet) {
-        setWallet(res.wallet);
-      }
-      setIsAddFundsOpen(false);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to add funds.");
-    } finally {
-      setDepositing(false);
-    }
-  };
-
   // Guidelines Editor Toolbar Helpers
   const insertFormatting = (prefix: string, suffix = "") => {
     const textarea = guidelinesTextareaRef.current;
@@ -202,13 +148,6 @@ export default function NewCampaignPage() {
     try {
       const campaignFundMinor = Math.round(fund * 100); // paise
       const earningPer1000ViewsMinor = Math.round(ratePer1k * 100); // paise
-
-      // Check wallet balance
-      if (wallet && campaignFundMinor > wallet.balance) {
-        throw new Error(
-          `Insufficient wallet balance. You have ₹${(wallet.balance / 100).toLocaleString("en-IN")}, but this campaign requires ₹${fund.toLocaleString("en-IN")}. Please add funds to your wallet.`
-        );
-      }
 
       const payload = {
         title: form.title.trim(),
@@ -286,29 +225,6 @@ export default function NewCampaignPage() {
             <p className="font-black text-sm">Validation Error</p>
             <p className="font-semibold text-red-600 leading-relaxed">{error}</p>
           </div>
-        </div>
-      )}
-
-      {/* Insufficient Funds Callout */}
-      {!walletLoading && isInsufficientWallet && (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl bg-amber-50 p-4 border border-amber-200 text-xs text-amber-900">
-          <div className="flex items-center gap-2.5">
-            <AlertCircle size={18} className="text-amber-600 shrink-0" />
-            <div>
-              <p className="font-bold">Insufficient Wallet Balance</p>
-              <p className="text-amber-700 mt-0.5">
-                Your wallet balance is <strong>₹{walletBalanceMajor.toLocaleString("en-IN")}</strong>. You need{" "}
-                <strong>₹{(fund - walletBalanceMajor).toLocaleString("en-IN")}</strong> more to fund this campaign.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setIsAddFundsOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-navy px-4 py-2 text-xs font-bold text-white hover:bg-navy/90 transition border border-navy/10 shrink-0"
-          >
-            <Plus size={13} /> Add Funds Now
-          </button>
         </div>
       )}
 
@@ -492,7 +408,7 @@ export default function NewCampaignPage() {
         </div>
 
         {/* ══════════════════════════════════════════════════
-            SECTION 3: FINANCIAL & SLOTS ESCROW MODEL
+            SECTION 3: CAMPAIGN FUND & SLOTS
         ══════════════════════════════════════════════════ */}
         <div className="rounded-2xl border border-navy/10 bg-white p-6 shadow-xs space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-navy/10 pb-3">
@@ -501,23 +417,8 @@ export default function NewCampaignPage() {
                 3. Campaign Fund & Editor Slots
               </h2>
               <p className="text-xs text-neutral-400">
-                Performance escrow backed directly by your wallet balance.
+                Set your editor reward budget, slot count, and payout rate per 1,000 verified views.
               </p>
-            </div>
-
-            {/* Wallet Status Pill */}
-            <div className="flex items-center gap-2 rounded-xl bg-navy-soft px-3 py-1.5 border border-navy/10">
-              <WalletIcon size={14} className="text-navy" />
-              <span className="text-xs font-bold text-neutral-700">
-                Wallet Balance: <strong className="text-navy">₹{walletBalanceMajor.toLocaleString("en-IN")}</strong>
-              </span>
-              <button
-                type="button"
-                onClick={() => setIsAddFundsOpen(true)}
-                className="text-[11px] font-black text-navy hover:underline ml-1"
-              >
-                + Top Up
-              </button>
             </div>
           </div>
 
@@ -533,13 +434,9 @@ export default function NewCampaignPage() {
                 required
                 value={form.campaignFundMajor}
                 onChange={(e) => setForm({ ...form, campaignFundMajor: Number(e.target.value) })}
-                className={`w-full rounded-xl border bg-surface px-4 py-2.5 text-sm font-bold outline-none transition ${
-                  isInsufficientWallet
-                    ? "border-amber-400 text-amber-900 bg-amber-50/20"
-                    : "border-navy/10 text-navy focus:border-navy"
-                }`}
+                className="w-full rounded-xl border border-navy/10 bg-surface px-4 py-2.5 text-sm font-bold text-navy outline-none focus:border-navy transition"
               />
-              <span className="text-[10px] text-neutral-400 mt-1 block">Total escrow to reserve</span>
+              <span className="text-[10px] text-neutral-400 mt-1 block">Editor reward budget</span>
             </div>
 
             <div>
@@ -596,47 +493,47 @@ export default function NewCampaignPage() {
           </div>
 
           {/* ══════════════════════════════════════════════════
-              TRANSPARENT FINANCIAL & SLOT DISTRIBUTION
+              CAMPAIGN PUBLISH FUND BREAKDOWN (+15% PLATFORM FEE)
           ══════════════════════════════════════════════════ */}
           <div className="rounded-2xl border border-navy/10 bg-navy-soft/30 p-5 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-2 text-xs font-black text-navy uppercase tracking-wider">
-                <Calculator size={15} /> Transparent Financial & Slot Distribution
+                <Calculator size={15} /> Publish Fund Breakdown
               </div>
               <span className="text-[11px] font-bold text-neutral-400">
-                15% Platform Maintenance · 85% Direct Talent Share
+                Campaign Fund + 15% Platform Fee
               </span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div className="rounded-xl bg-white p-3.5 border border-navy/5 shadow-xs">
                 <span className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-                  Total Campaign Fund
-                </span>
-                <span className="text-lg font-black text-neutral-900 mt-0.5 block">
-                  ₹{fund.toLocaleString("en-IN")}
-                </span>
-                <span className="text-[10px] text-neutral-400">100% Escrow Reserved</span>
-              </div>
-
-              <div className="rounded-xl bg-white p-3.5 border border-navy/5 shadow-xs">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-                  Platform Fee (15%)
-                </span>
-                <span className="text-lg font-black text-navy mt-0.5 block">
-                  ₹{platformFee.toLocaleString("en-IN")}
-                </span>
-                <span className="text-[10px] text-neutral-400">Verification & Hosting</span>
-              </div>
-
-              <div className="rounded-xl bg-white p-3.5 border border-navy/5 shadow-xs">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-                  Editor Pool (85%)
+                  Campaign Fund
                 </span>
                 <span className="text-lg font-black text-emerald-600 mt-0.5 block">
-                  ₹{editorRewardPool.toLocaleString("en-IN")}
+                  ₹{fund.toLocaleString("en-IN")}
                 </span>
-                <span className="text-[10px] text-emerald-700 font-bold">Total Payout Pool</span>
+                <span className="text-[10px] text-emerald-700 font-bold">Editor Payout Pool</span>
+              </div>
+
+              <div className="rounded-xl bg-white p-3.5 border border-navy/5 shadow-xs">
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                  + 15% Platform Fee
+                </span>
+                <span className="text-lg font-black text-navy mt-0.5 block">
+                  + ₹{platformFee.toLocaleString("en-IN")}
+                </span>
+                <span className="text-[10px] text-neutral-400">Verification &amp; Ops</span>
+              </div>
+
+              <div className="rounded-xl bg-white p-3.5 border border-navy/5 shadow-xs">
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                  Total Fund
+                </span>
+                <span className="text-lg font-black text-neutral-900 mt-0.5 block">
+                  ₹{totalWithPlatformFee.toLocaleString("en-IN")}
+                </span>
+                <span className="text-[10px] text-neutral-400">Fund + 15% Fee</span>
               </div>
 
               <div className="rounded-xl bg-white p-3.5 border border-navy/5 shadow-xs">
@@ -653,9 +550,9 @@ export default function NewCampaignPage() {
             <div className="flex items-start gap-2.5 rounded-xl bg-white p-3.5 text-xs text-neutral-600 border border-navy/5">
               <Info size={15} className="shrink-0 text-navy mt-0.5" />
               <p className="text-[11px] leading-relaxed">
-                At <strong>₹{ratePer1k} per 1,000 verified views</strong>, an approved editor caps out at{" "}
-                <strong>₹{maxEditorEarning.toLocaleString("en-IN")}</strong> upon achieving{" "}
-                <strong>{viewsCap.toLocaleString()} verified views</strong>. Unclaimed or unverified pool balances automatically remain in your wallet.
+                At <strong>₹{ratePer1k} per 1,000 verified views</strong>, each approved editor can earn up to{" "}
+                <strong>₹{maxEditorEarning.toLocaleString("en-IN")}</strong> upon reaching{" "}
+                <strong>{viewsCap.toLocaleString()} verified views</strong>. Verified earnings are settled manually via UPI.
               </p>
             </div>
           </div>
@@ -796,87 +693,13 @@ export default function NewCampaignPage() {
           </button>
           <button
             type="submit"
-            disabled={loading || isInsufficientWallet}
+            disabled={loading}
             className="rounded-full bg-navy px-8 py-2.5 text-xs font-bold text-white hover:bg-navy/90 transition active:scale-[0.99] border border-navy/10 disabled:opacity-50"
           >
-            {loading ? "Publishing Campaign..." : "Publish & Fund Campaign"}
+            {loading ? "Publishing Campaign..." : "Publish Campaign"}
           </button>
         </div>
       </form>
-
-      {/* ══════════════════════════════════════════════════
-          QUICK ADD FUNDS MODAL
-      ══════════════════════════════════════════════════ */}
-      {isAddFundsOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-navy/10 space-y-4 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-navy/5 pb-3">
-              <div className="flex items-center gap-2">
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-navy-soft text-navy">
-                  <WalletIcon size={16} />
-                </span>
-                <div>
-                  <h3 className="font-black text-base text-neutral-900">Add Campaign Funds</h3>
-                  <p className="text-xs text-neutral-400">Current balance: ₹{walletBalanceMajor.toLocaleString("en-IN")}</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setIsAddFundsOpen(false)}
-                className="text-neutral-400 hover:text-neutral-700"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleQuickDeposit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-1.5">
-                  Deposit Amount (₹ INR)
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-neutral-400">
-                    ₹
-                  </span>
-                  <input
-                    type="number"
-                    min="100"
-                    step="any"
-                    required
-                    value={depositAmount}
-                    onChange={(e) => setDepositAmount(e.target.value)}
-                    className="w-full rounded-xl border border-navy/15 bg-surface pl-8 pr-4 py-2.5 text-sm font-bold text-neutral-900 outline-none focus:border-navy"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-navy/5">
-                <button
-                  type="button"
-                  onClick={() => setIsAddFundsOpen(false)}
-                  className="rounded-xl px-4 py-2 text-xs font-bold text-neutral-600 hover:bg-neutral-100"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={depositing}
-                  className="rounded-xl bg-navy px-5 py-2 text-xs font-bold text-white hover:bg-navy/90 border border-navy/10 flex items-center gap-1.5 disabled:opacity-50"
-                >
-                  {depositing ? (
-                    <>
-                      <Loader2 size={13} className="animate-spin" /> Adding...
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle size={13} /> Add to Balance
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -447,7 +447,7 @@ export function CampaignCard({
 
   const maxEarningMajor = Math.floor(
     (campaign.maximumEditorEarning ||
-      Math.floor(((campaign.rewardAmount || campaign.campaignFund || 100000) * 0.85) / (campaign.editorSlots || 1))) / 100
+      Math.floor((campaign.editorRewardPool || campaign.rewardAmount || campaign.campaignFund || 100000) / (campaign.editorSlots || 1))) / 100
   );
 
   const rateVal = campaign.earningPer1000Views

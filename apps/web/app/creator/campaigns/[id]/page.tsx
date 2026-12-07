@@ -267,7 +267,7 @@ export default function CreatorCampaignDetailPage() {
     if (busyActionId) return;
     if (
       !confirm(
-        "Are you sure you want to CANCEL this campaign? Any remaining unspent escrow fund will be automatically refunded into your wallet."
+        "Are you sure you want to CANCEL this campaign? It will stop accepting applications and submissions."
       )
     ) {
       return;
@@ -277,7 +277,7 @@ export default function CreatorCampaignDetailPage() {
     try {
       const res = await api<CreatorCampaign>(`/campaigns/${campaignId}/cancel`, { method: "POST" });
       setCampaign((prev) => (prev ? { ...prev, status: res.status } : res));
-      showNotice("Campaign cancelled. Unspent escrow funds have been refunded to your wallet.");
+      showNotice("Campaign cancelled.");
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : "Failed to cancel campaign");
     } finally {
@@ -473,7 +473,7 @@ export default function CreatorCampaignDetailPage() {
           p.id === postId && p.reward ? { ...p, reward: { ...p.reward, status: "APPROVED" } } : p
         )
       );
-      showNotice("Reward approved! Editor wallet credited and platform fee recorded.");
+      showNotice("Payout approved! Queued for manual UPI payout by Reviral admin.");
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : "Failed to release reward");
     } finally {
@@ -505,36 +505,19 @@ export default function CreatorCampaignDetailPage() {
     );
   }
 
-  const campaignFundTotal = (campaign.campaignFund ?? campaign.rewardAmount) / 100;
-  const editorPoolTotal = (campaign.editorRewardPool ?? Math.floor(campaignFundTotal * 85)) / 100;
+  const editorPoolTotal = (campaign.editorRewardPool ?? campaign.rewardAmount) / 100;
 
   const paidNetMajor = campaign.totalPaidNet !== undefined
     ? Math.round(campaign.totalPaidNet / 100)
     : Math.round(
         posts
-          .filter((p) => p.reward?.status === "CREDITED")
+          .filter((p) => p.reward?.status === "APPROVED" || p.reward?.status === "CREDITED")
           .reduce((sum, p) => sum + (p.reward?.netAmount || 0), 0) / 100
       );
 
-  const disbursedGrossMajor = campaign.totalDisbursedGross !== undefined
-    ? Math.round(campaign.totalDisbursedGross / 100)
-    : Math.round(
-        posts
-          .filter((p) => p.reward?.status === "CREDITED")
-          .reduce((sum, p) => sum + (p.reward?.grossAmount || 0), 0) / 100
-      );
-
-  const remainingEditorPool = campaign.editorRewardPoolRemaining !== undefined
-    ? Math.round(campaign.editorRewardPoolRemaining / 100)
-    : Math.max(0, editorPoolTotal - paidNetMajor);
-
-  const remainingFund = campaign.campaignFundRemaining !== undefined
-    ? Math.round(campaign.campaignFundRemaining / 100)
-    : Math.max(0, campaignFundTotal - disbursedGrossMajor);
-
   const maxPerEditor =
     (campaign.maximumEditorEarning ??
-      (campaign.editorSlots ? Math.floor(editorPoolTotal / campaign.editorSlots) : editorPoolTotal)) / 100;
+      (campaign.editorSlots ? Math.floor((editorPoolTotal * 100) / campaign.editorSlots) : editorPoolTotal * 100)) / 100;
   const earningRate = ((campaign.earningPer1000Views ?? 0) / 100).toFixed(2);
 
   const isDraft = campaign.status === "DRAFT";
@@ -633,7 +616,7 @@ export default function CreatorCampaignDetailPage() {
                   onClick={handleCancelCampaign}
                   disabled={busyActionId === "cancel"}
                   className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-white px-3.5 py-2 text-xs font-bold text-red-600 hover:bg-red-50 transition disabled:opacity-50"
-                  title="Cancel campaign and refund unspent escrow"
+                  title="Cancel campaign"
                 >
                   <X size={13} /> Cancel
                 </button>
@@ -680,29 +663,29 @@ export default function CreatorCampaignDetailPage() {
           </div>
         </div>
 
-        {/* Financial & Slot Breakdown Grid */}
+        {/* Campaign Summary & Slots Grid (post-publish hides +15% fee breakdown) */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
           <div className="rounded-xl border border-navy/10 bg-surface/50 p-3">
             <span className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-              Escrow Remaining (100%)
+              Campaign Budget
             </span>
             <span className="text-sm font-black text-navy">
-              ₹{remainingFund.toLocaleString("en-IN")}
+              ₹{editorPoolTotal.toLocaleString("en-IN")}
             </span>
             <span className="text-[10px] text-neutral-400 block font-medium mt-0.5">
-              ₹{disbursedGrossMajor.toLocaleString("en-IN")} disbursed of ₹{campaignFundTotal.toLocaleString("en-IN")}
+              Editor reward pool
             </span>
           </div>
 
           <div className="rounded-xl border border-navy/10 bg-surface/50 p-3">
             <span className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-              Editor Pool Remaining (85%)
+              Total Earned by Editors
             </span>
             <span className="text-sm font-black text-emerald-600">
-              ₹{remainingEditorPool.toLocaleString("en-IN")}
+              ₹{paidNetMajor.toLocaleString("en-IN")}
             </span>
             <span className="text-[10px] text-emerald-700 block font-medium mt-0.5">
-              ₹{paidNetMajor.toLocaleString("en-IN")} paid of ₹{editorPoolTotal.toLocaleString("en-IN")}
+              Verified view payouts
             </span>
           </div>
 
@@ -935,7 +918,7 @@ export default function CreatorCampaignDetailPage() {
           ) : (
             posts.map((post) => {
               const netEditor = post.reward ? post.reward.netAmount / 100 : 0;
-              const platformFee = post.reward ? post.reward.platformFee / 100 : 0;
+              const isApproved = post.reward?.status === "APPROVED";
               const isCredited = post.reward?.status === "CREDITED";
 
               return (
@@ -971,15 +954,24 @@ export default function CreatorCampaignDetailPage() {
                     </div>
                     <div className="flex items-center justify-between text-neutral-500">
                       <span>
-                        Editor payout: ₹{netEditor.toLocaleString("en-IN")} (Cap: ₹
+                        Editor Earned: <strong className="text-emerald-700">₹{netEditor.toLocaleString("en-IN")}</strong> (Cap: ₹
                         {maxPerEditor.toLocaleString("en-IN")})
                       </span>
-                      <span>Platform fee (15%): ₹{platformFee.toLocaleString("en-IN")}</span>
+                      <span className="text-[11px] font-semibold">
+                        {isCredited ? "Paid via UPI" : isApproved ? "Queued for Manual Payout" : "Pending Approval"}
+                      </span>
                     </div>
                     {isCredited && (
                       <div className="pt-1 text-right">
                         <span className="font-black text-emerald-600 inline-flex items-center gap-1">
-                          <CheckCircle2 size={14} /> Credited to Editor Wallet
+                          <CheckCircle2 size={14} /> Paid Manually via UPI
+                        </span>
+                      </div>
+                    )}
+                    {isApproved && (
+                      <div className="pt-1 text-right">
+                        <span className="font-bold text-amber-600 inline-flex items-center gap-1">
+                          <Clock size={14} /> Approved · Admin will pay manually via UPI
                         </span>
                       </div>
                     )}
@@ -995,7 +987,7 @@ export default function CreatorCampaignDetailPage() {
                         {busyActionId === post.id ? "Verifying..." : "Verify Post & Views"}
                       </button>
                     )}
-                    {post.status === "VERIFIED" && post.reward && !isCredited && (
+                    {post.status === "VERIFIED" && post.reward && post.reward.status === "PENDING" && (
                       <>
                         <button
                           onClick={() =>
@@ -1016,7 +1008,7 @@ export default function CreatorCampaignDetailPage() {
                         >
                           {busyActionId === post.reward.id
                             ? "Processing..."
-                            : `Approve & Release (₹${netEditor.toLocaleString("en-IN")})`}
+                            : `Approve Payout (₹${netEditor.toLocaleString("en-IN")})`}
                         </button>
                       </>
                     )}

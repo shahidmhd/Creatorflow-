@@ -107,7 +107,7 @@ export function SplitAudienceCards() {
                 Turn your editing skill into steady income.
               </h3>
               <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-300 mt-3 font-medium">
-                Pick a campaign in your favorite niche, cut, post, and watch verified earnings deposit straight into your wallet.
+                Pick a campaign in your favorite niche, cut, post, and get your verified view earnings paid directly via UPI.
               </p>
             </div>
 

@@ -18,24 +18,24 @@ export function TrustAndEconomicsSection() {
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-[-0.04em] text-neutral-900 dark:text-white leading-[1.08]">
               Pay for performance. <br />
               <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 bg-clip-text text-transparent">
-                Protected by escrow.
+                Verified before payout.
               </span>
             </h2>
 
             <p className="mt-5 text-base sm:text-lg text-neutral-600 dark:text-neutral-300 leading-relaxed font-medium">
-              We eliminated upfront retainer waste. By holding campaign budgets in protected escrow pools, brands only pay for views that genuinely happen, and editors are guaranteed payment for every verified impression.
+              We eliminated upfront retainer waste. Brands only approve payouts for real, verified views, and editors receive verified earnings directly via UPI.
             </p>
 
             <div className="mt-8 space-y-4">
               {[
                 {
-                  title: "100% Escrow Guarantee",
-                  desc: "Funds are locked in escrow prior to campaign start. Zero views equals zero spend for the brand.",
+                  title: "Zero Views, Zero Cost",
+                  desc: "Brands only pay for verified clip views that genuinely happen during the campaign.",
                   icon: Lock,
                 },
                 {
-                  title: "85% Editor Compensation",
-                  desc: "Editors keep 85% of gross earnings. 15% platform fee covers view verification and payouts.",
+                  title: "Direct UPI Editor Payouts",
+                  desc: "Editors earn 100% of the campaign view rate and get settled manually to their UPI ID.",
                   icon: IndianRupee,
                 },
                 {
@@ -93,29 +93,29 @@ export function TrustAndEconomicsSection() {
                   <span className="font-mono font-black text-neutral-900 dark:text-white">₹85,000</span>
                 </div>
 
-                {/* 85% Editor Payout */}
+                {/* Editor Payout */}
                 <div className="flex items-center justify-between rounded-2xl bg-blue-600/10 p-4 border border-blue-500/20 dark:bg-blue-500/10">
                   <div className="flex items-center gap-2">
                     <IndianRupee size={18} className="text-blue-600 dark:text-blue-400" />
                     <div>
-                      <p className="text-sm font-black text-neutral-900 dark:text-white">85% Editor Share</p>
-                      <p className="text-[11px] text-neutral-500 dark:text-neutral-400">Credited directly to editor wallets</p>
+                      <p className="text-sm font-black text-neutral-900 dark:text-white">Editor Payout (UPI)</p>
+                      <p className="text-[11px] text-neutral-500 dark:text-neutral-400">Paid directly to editor UPI ID</p>
                     </div>
                   </div>
-                  <span className="text-xl font-black text-blue-600 dark:text-blue-400">₹72,250</span>
+                  <span className="text-xl font-black text-blue-600 dark:text-blue-400">₹85,000</span>
                 </div>
 
-                {/* 15% Platform Maintenance */}
+                {/* +15% Platform Maintenance */}
                 <div className="flex items-center justify-between py-2 text-xs text-neutral-500 dark:text-neutral-400">
-                  <span>15% Platform Fee (Escrow, AI Verification & API tracking)</span>
+                  <span>+15% Platform Fee (Verification &amp; campaign ops)</span>
                   <span className="font-mono font-bold text-neutral-700 dark:text-neutral-300">₹12,750</span>
                 </div>
               </div>
 
-              {/* Escrow Guarantee Pill */}
+              {/* Guarantee Pill */}
               <div className="mt-6 rounded-xl bg-neutral-100/90 p-4 text-center dark:bg-white/5 border border-neutral-200/60 dark:border-white/5">
                 <p className="text-xs font-bold text-neutral-700 dark:text-neutral-300 flex items-center justify-center gap-1.5">
-                  <ShieldCheck size={15} className="text-emerald-500" /> Zero views recorded = 100% refund to brand wallet
+                  <ShieldCheck size={15} className="text-emerald-500" /> Zero views recorded = Zero payout cost for the brand
                 </p>
               </div>
             </div>

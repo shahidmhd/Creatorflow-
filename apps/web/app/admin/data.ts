@@ -40,9 +40,13 @@ export interface AdminUser {
   name: string;
   username: string;
   email: string;
+  phoneNumber?: string | null;
   role: "CREATOR" | "EDITOR" | "ADMIN";
   isActive: boolean;
   createdAt: string;
+  editorProfile?: {
+    upiId?: string | null;
+  } | null;
 }
 
 export interface AdminStats {
@@ -55,7 +59,8 @@ export interface AdminStats {
   completedCampaigns: number;
   pausedCampaigns: number;
   draftCampaigns: number;
-  totalWalletBalance: number;
+  pendingManualPayouts: number;
+  pendingManualPayoutsCount?: number;
   totalGMV: number;
   totalPlatformFeesEarned: number;
   totalDisbursedToEditors: number;
@@ -114,7 +119,8 @@ export interface RevenueSummary {
   totalGMV: number;
   totalPlatformFees: number;
   totalDisbursedToEditors: number;
-  pendingEscrow: number;
+  pendingManualPayouts: number;
+  pendingManualPayoutsCount?: number;
   takeRate: number;
   timeframe: string;
   periodGMV: number;
@@ -144,6 +150,10 @@ export interface RevenueTransaction {
   editorId: string;
   editorName: string;
   editorUsername: string;
+  editorPhone?: string | null;
+  editorUpiId?: string | null;
+  postUrl?: string | null;
+  payoutReference?: string | null;
   verifiedViews: number;
   grossAmount: number;
   platformFee: number;

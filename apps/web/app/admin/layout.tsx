@@ -9,7 +9,7 @@ import { ThemeToggle, LogoBrand } from "../components";
 
 const navItems = [
   { label: "Overview", href: "/admin", Icon: LayoutDashboard },
-  { label: "Revenue", href: "/admin/revenue", Icon: CircleDollarSign },
+  { label: "Payouts & Revenue", href: "/admin/revenue", Icon: CircleDollarSign },
   { label: "Campaigns", href: "/admin/campaigns", Icon: BriefcaseBusiness },
   { label: "Users", href: "/admin/users", Icon: Users },
   { label: "Call Bookings", href: "/admin/brand-requests", Icon: PhoneCall },

@@ -21,10 +21,10 @@ export const earningsCalculationService = {
   /**
    * Authoritative calculation of campaign financial pool and editor slot caps.
    *
-   * Business Rules:
-   * 1. Platform fee is deducted FIRST from the campaign fund.
-   * 2. Remaining 85% forms the editor reward pool.
-   * 3. Maximum editor earning is the reward pool divided equally across editor slots.
+   * Business Rules (MVP Manual UPI Payouts):
+   * 1. The entered fund forms 100% of the editor reward pool.
+   * 2. Platform fee (+15% by default) is added on top for the pre-publish total.
+   * 3. Maximum editor earning is the editor reward pool divided equally across editor slots.
    * 4. Uses integer minor units (paise) with deterministic Math.floor rounding.
    */
   calculateCampaignFinancials(params: {
@@ -32,10 +32,10 @@ export const earningsCalculationService = {
     platformFeePercentage?: number;
     editorSlots: number;
   }): CampaignFinancialsResult {
-    const { campaignFundMinor, editorSlots } = params;
+    const { campaignFundMinor: editorBudgetMinor, editorSlots } = params;
     const platformFeePercentage = params.platformFeePercentage ?? 15;
 
-    if (!Number.isInteger(campaignFundMinor) || campaignFundMinor <= 0) {
+    if (!Number.isInteger(editorBudgetMinor) || editorBudgetMinor <= 0) {
       throw new ValidationError("Campaign fund must be a positive integer in minor units");
     }
     if (!Number.isInteger(editorSlots) || editorSlots <= 0) {
@@ -45,13 +45,16 @@ export const earningsCalculationService = {
       throw new ValidationError("Platform fee percentage must be between 0 and 99");
     }
 
-    // Step 1: Calculate Platform Fee (15% by default)
-    const platformFeeMinor = Math.floor((campaignFundMinor * platformFeePercentage) / 100);
+    // Step 1: 100% of entered budget goes to the editor reward pool
+    const editorRewardPoolMinor = editorBudgetMinor;
 
-    // Step 2: Editor Reward Pool (Remaining 85%)
-    const editorRewardPoolMinor = campaignFundMinor - platformFeeMinor;
+    // Step 2: Add +15% platform fee on top
+    const platformFeeMinor = Math.floor((editorBudgetMinor * platformFeePercentage) / 100);
 
-    // Step 3: Maximum Earning Per Editor Slot
+    // Step 3: Total campaign cost shown during publish setup
+    const campaignFundMinor = editorBudgetMinor + platformFeeMinor;
+
+    // Step 4: Maximum earning per editor slot
     const maximumEditorEarningMinor = Math.floor(editorRewardPoolMinor / editorSlots);
 
     return {

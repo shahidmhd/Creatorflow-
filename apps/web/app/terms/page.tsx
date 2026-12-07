@@ -5,7 +5,7 @@ import { PublicNav, Footer } from "../components";
 
 export const metadata: Metadata = {
   title: "Terms & Conditions | Reviral",
-  description: "Read the Terms and Conditions governing use of the Reviral video repurposing platform, escrow pools, and payout policies.",
+  description: "Read the Terms and Conditions governing use of the Reviral video repurposing platform and payout policies.",
 };
 
 export default function TermsPage() {
@@ -50,7 +50,7 @@ export default function TermsPage() {
                 By registering, accessing, or using the Reviral platform (&ldquo;Reviral&rdquo;, &ldquo;Service&rdquo;, or &ldquo;Platform&rdquo;), you agree to be bound by these Terms and Conditions (&ldquo;Terms&rdquo;). If you do not agree to all terms, you must not access or use the Platform.
               </p>
               <p className="mt-3">
-                Reviral acts as an escrow-secured marketplace connecting video content owners (&ldquo;Brands&rdquo; or &ldquo;Creators&rdquo;) with freelance video editors and clippers (&ldquo;Editors&rdquo;).
+                Reviral acts as a performance-based marketplace connecting video content owners (&ldquo;Brands&rdquo; or &ldquo;Creators&rdquo;) with freelance video editors and clippers (&ldquo;Editors&rdquo;).
               </p>
             </section>
 
@@ -58,20 +58,20 @@ export default function TermsPage() {
             <section className="rounded-3xl border border-neutral-200/80 bg-white p-6 sm:p-8 shadow-xs dark:border-white/10 dark:bg-[#0c182b]">
               <h2 className="text-xl font-black text-neutral-900 dark:text-white mb-3 flex items-center gap-2">
                 <CreditCard className="text-purple-600 dark:text-purple-400" size={20} />
-                2. Economics, Escrow &amp; 85/15 Revenue Split
+                2. Platform Economics &amp; Payout Policy
               </h2>
               <div className="space-y-4">
                 <div className="rounded-2xl bg-neutral-50 dark:bg-white/5 p-4 border border-neutral-100 dark:border-white/5">
-                  <h3 className="font-bold text-neutral-900 dark:text-white">A. Escrow Funding</h3>
+                  <h3 className="font-bold text-neutral-900 dark:text-white">A. Campaign Budgets &amp; +15% Platform Fee</h3>
                   <p className="mt-1 text-xs sm:text-sm text-neutral-600 dark:text-neutral-300">
-                    Brands deposit campaign budgets into an escrow pool prior to editors accepting briefs. Funds remain secured in escrow and are released only upon independent view verification.
+                    Brands define their editor reward budget and view rate when publishing a campaign, with a 15% platform fee calculated during setup.
                   </p>
                 </div>
 
                 <div className="rounded-2xl bg-neutral-50 dark:bg-white/5 p-4 border border-neutral-100 dark:border-white/5">
-                  <h3 className="font-bold text-neutral-900 dark:text-white">B. 85% Editor Share / 15% Platform Fee</h3>
+                  <h3 className="font-bold text-neutral-900 dark:text-white">B. Manual UPI Editor Payouts</h3>
                   <p className="mt-1 text-xs sm:text-sm text-neutral-600 dark:text-neutral-300">
-                    For all verified earnings, the video editor receives exactly <strong>85%</strong> of eligible campaign payouts directly credited to their Reviral wallet. Reviral retains a <strong>15%</strong> platform facilitation and verification fee.
+                    For verified clips approved by the Brand, editors earn based on verified views up to the per-slot cap, settled manually to their registered UPI ID.
                   </p>
                 </div>
 
@@ -121,18 +121,18 @@ export default function TermsPage() {
                   <li>Inappropriate, defamatory, hateful, or deceptive content editing that harms brand reputation.</li>
                 </ul>
                 <p className="pt-1 text-[11px] font-semibold text-red-700 dark:text-red-400">
-                  Violation results in immediate disqualification, forfeiture of escrow earnings, and permanent platform ban.
+                  Violation results in immediate disqualification, forfeiture of unpaid earnings, and permanent platform ban.
                 </p>
               </div>
             </section>
 
-            {/* 5. Wallet Payouts & Taxes */}
+            {/* 5. Manual Payouts & Taxes */}
             <section className="rounded-3xl border border-neutral-200/80 bg-white p-6 sm:p-8 shadow-xs dark:border-white/10 dark:bg-[#0c182b]">
               <h2 className="text-xl font-black text-neutral-900 dark:text-white mb-3">
-                5. Wallet Payouts &amp; Tax Obligations
+                5. Manual UPI Payouts &amp; Tax Obligations
               </h2>
               <p>
-                Verified earnings become available in the editor&rsquo;s wallet after standard verification clearance. Editors may withdraw funds to their registered bank account or UPI handle subject to minimum withdrawal thresholds. Users are solely responsible for determining and fulfilling all local tax liabilities arising from earnings generated through Reviral.
+                Approved verified earnings are settled manually by Reviral to the editor&rsquo;s registered UPI ID. Users are solely responsible for determining and fulfilling all local tax liabilities arising from earnings generated through Reviral.
               </p>
             </section>
 

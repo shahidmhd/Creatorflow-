@@ -95,7 +95,7 @@ export function HeroSectionExact() {
                   size={16}
                   className="shrink-0 text-blue-600 dark:text-blue-400"
                 />
-                <span>85% Editor Payouts</span>
+                <span>Direct UPI Payouts</span>
               </div>
 
               <div className="flex items-center gap-2">
@@ -103,7 +103,7 @@ export function HeroSectionExact() {
                   size={16}
                   className="shrink-0 text-purple-600 dark:text-purple-400"
                 />
-                <span>Escrow Protection</span>
+                <span>Pay Only for Real Views</span>
               </div>
 
             </div>

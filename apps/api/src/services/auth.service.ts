@@ -1,18 +1,25 @@
 import { prisma } from "../repositories/prisma";
 import { NotFoundError, ConflictError, ForbiddenError } from "../errors";
 import { BrandRequestStatus, Role } from "@prisma/client";
-import { walletService } from "./wallet.service";
-import { notificationService } from "./notification.service";
 import { auditLogService } from "./audit-log.service";
 
 export const authService = {
-  async getOrCreateUser(supabaseId: string, email: string, name: string, username: string, role: Role, password?: string) {
+  async getOrCreateUser(
+    supabaseId: string,
+    email: string,
+    name: string,
+    username: string,
+    role: Role,
+    password?: string,
+    extras?: { phoneNumber?: string; upiId?: string }
+  ) {
     const normalizedEmail = email.trim().toLowerCase();
     const existing = await prisma.user.findUnique({ where: { supabaseId } });
     if (existing) return existing;
 
     // Brands (CREATOR) can only create an account after admin approves their call-booking work email
     let approvedWebsite: string | undefined;
+    let bookingPhone: string | undefined;
     if (role === Role.CREATOR) {
       const booking = await prisma.brandCallBooking.findFirst({
         where: { workEmail: normalizedEmail },
@@ -35,6 +42,7 @@ export const authService = {
         );
       }
       approvedWebsite = booking.companyWebsite;
+      bookingPhone = `${booking.phoneCountryCode} ${booking.phoneNumber}`.trim();
     }
 
     // Check username uniqueness
@@ -46,9 +54,20 @@ export const authService = {
     });
     if (takenEmail) throw new ConflictError("Email is already registered");
 
+    const cleanPhone = extras?.phoneNumber?.trim() || bookingPhone || undefined;
+    const cleanUpi = extras?.upiId?.trim() || undefined;
+
     const user = await prisma.$transaction(async (tx) => {
       const newUser = await tx.user.create({
-        data: { supabaseId, email: normalizedEmail, name, username, role, passwordHash: password },
+        data: {
+          supabaseId,
+          email: normalizedEmail,
+          name,
+          username,
+          role,
+          passwordHash: password,
+          phoneNumber: cleanPhone,
+        },
       });
 
       // Create role-specific profile
@@ -60,11 +79,13 @@ export const authService = {
           },
         });
       } else if (role === Role.EDITOR) {
-        await tx.editorProfile.create({ data: { userId: newUser.id } });
+        await tx.editorProfile.create({
+          data: {
+            userId: newUser.id,
+            ...(cleanUpi ? { upiId: cleanUpi } : {}),
+          },
+        });
       }
-
-      // Create wallet
-      await tx.wallet.create({ data: { userId: newUser.id } });
 
       return newUser;
     });
@@ -118,12 +139,17 @@ export const authService = {
     return user;
   },
 
-  async updateProfile(userId: string, data: { name?: string; avatarUrl?: string }) {
+  async updateProfile(userId: string, data: { name?: string; avatarUrl?: string; phoneNumber?: string }) {
+    const cleanData = {
+      ...(data.name !== undefined ? { name: data.name } : {}),
+      ...(data.avatarUrl !== undefined ? { avatarUrl: data.avatarUrl } : {}),
+      ...(data.phoneNumber !== undefined ? { phoneNumber: data.phoneNumber.trim() || null } : {}),
+    };
     const user = await prisma.user.update({
       where: { id: userId },
-      data,
+      data: cleanData,
     });
-    await auditLogService.log(userId, "PROFILE_UPDATED", "User", userId, null, data);
+    await auditLogService.log(userId, "PROFILE_UPDATED", "User", userId, null, cleanData);
     return user;
   },
 
@@ -135,10 +161,28 @@ export const authService = {
     return profile;
   },
 
-  async updateEditorProfile(userId: string, data: { bio?: string; skills?: string[]; portfolio?: object; socialLinks?: object }) {
-    const profile = await prisma.editorProfile.update({
+  async updateEditorProfile(
+    userId: string,
+    data: { bio?: string; upiId?: string; phoneNumber?: string; skills?: string[]; portfolio?: object; socialLinks?: object }
+  ) {
+    const { phoneNumber, upiId, ...rest } = data;
+    if (phoneNumber !== undefined) {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { phoneNumber: phoneNumber.trim() || null },
+      });
+    }
+    const profile = await prisma.editorProfile.upsert({
       where: { userId },
-      data,
+      create: {
+        userId,
+        ...rest,
+        ...(upiId !== undefined ? { upiId: upiId.trim() || null } : {}),
+      },
+      update: {
+        ...rest,
+        ...(upiId !== undefined ? { upiId: upiId.trim() || null } : {}),
+      },
     });
     return profile;
   },

@@ -12,7 +12,7 @@ const steps = [
       "A brand sets a total campaign budget, defines the view rate (e.g. ₹850 per 1,000 views), and uploads source footage or podcast stream links.",
     icon: Video,
     gradient: "from-blue-600 to-indigo-600",
-    badge: "Campaign Escrow",
+    badge: "Campaign Brief",
   },
   {
     step: "02",
@@ -37,12 +37,12 @@ const steps = [
   {
     step: "04",
     title: "Transparent payouts",
-    subtitle: "85% to editors • 15% fee",
+    subtitle: "Direct UPI settlements",
     description:
-      "Verified views trigger automated escrow releases. Editors receive 85% directly into their bank or UPI wallet. Brands only pay for real impact.",
+      "Verified views trigger editor payout approval. Editors receive their verified earnings directly to their UPI ID. Brands only pay for real impact.",
     icon: IndianRupee,
     gradient: "from-blue-600 to-emerald-600",
-    badge: "Instant Wallet Payout",
+    badge: "Direct UPI Payout",
   },
 ];
 

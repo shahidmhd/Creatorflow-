@@ -86,7 +86,7 @@ export default function AdminCampaignsPage() {
         <div>
           <h1 className="text-3xl font-black tracking-[-0.05em] text-neutral-900">Campaign Oversight</h1>
           <p className="mt-1 text-sm text-neutral-500">
-            Live database moderation of briefs, escrow pools, and creator compliance.
+            Live database moderation of briefs, editor budgets, and creator compliance.
           </p>
         </div>
 
@@ -198,7 +198,7 @@ export default function AdminCampaignsPage() {
                     </td>
 
                     <td className="p-4 font-black text-navy">
-                      {formatPaise(c.editorRewardPool || c.campaignFund * 0.85)}
+                      {formatPaise(c.editorRewardPool || c.rewardAmount)}
                     </td>
 
                     <td className="p-4 text-neutral-600">

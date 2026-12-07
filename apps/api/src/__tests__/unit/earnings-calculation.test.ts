@@ -4,8 +4,8 @@ import { ValidationError } from "../../errors";
 
 describe("EarningsCalculationService Unit Tests", () => {
   describe("calculateCampaignFinancials", () => {
-    // Case 1: Standard Campaign Fund = ₹1,000, 10 editors, 15% platform fee
-    it("Case 1: correctly calculates financials for ₹1,000 fund, 10 slots, 15% fee", () => {
+    // Case 1: Standard Editor Budget = ₹1,000, 10 editors, +15% platform fee
+    it("Case 1: correctly calculates financials for ₹1,000 editor fund, 10 slots, +15% fee", () => {
       // ₹1,000 in minor units = 100,000 paise
       const result = earningsCalculationService.calculateCampaignFinancials({
         campaignFundMinor: 100000,
@@ -13,16 +13,16 @@ describe("EarningsCalculationService Unit Tests", () => {
         platformFeePercentage: 15,
       });
 
-      expect(result.campaignFundMinor).toBe(100000);
+      expect(result.editorRewardPoolMinor).toBe(100000); // ₹1,000 (100% for editors)
       expect(result.platformFeePercentage).toBe(15);
-      expect(result.platformFeeMinor).toBe(15000); // ₹150
-      expect(result.editorRewardPoolMinor).toBe(85000); // ₹850
+      expect(result.platformFeeMinor).toBe(15000); // +₹150
+      expect(result.campaignFundMinor).toBe(115000); // ₹1,150 total incl. +15% fee
       expect(result.editorSlots).toBe(10);
-      expect(result.maximumEditorEarningMinor).toBe(8500); // ₹85
+      expect(result.maximumEditorEarningMinor).toBe(10000); // ₹100 per editor
     });
 
-    // Case 3: Fund = ₹10,000, 5 editors, 15% fee
-    it("Case 3: correctly calculates financials for ₹10,000 fund, 5 editors, 15% fee", () => {
+    // Case 3: Fund = ₹10,000, 5 editors, +15% fee
+    it("Case 3: correctly calculates financials for ₹10,000 fund, 5 editors, +15% fee", () => {
       // ₹10,000 in paise = 1,000,000 paise
       const result = earningsCalculationService.calculateCampaignFinancials({
         campaignFundMinor: 1000000,
@@ -30,12 +30,13 @@ describe("EarningsCalculationService Unit Tests", () => {
         platformFeePercentage: 15,
       });
 
-      expect(result.platformFeeMinor).toBe(150000); // ₹1,500
-      expect(result.editorRewardPoolMinor).toBe(850000); // ₹8,500
-      expect(result.maximumEditorEarningMinor).toBe(170000); // ₹1,700
+      expect(result.editorRewardPoolMinor).toBe(1000000); // ₹10,000
+      expect(result.platformFeeMinor).toBe(150000); // +₹1,500
+      expect(result.campaignFundMinor).toBe(1150000); // ₹11,500
+      expect(result.maximumEditorEarningMinor).toBe(200000); // ₹2,000
     });
 
-    // Case 4: Fund = ₹100, 3 editors, 15% fee (odd division / rounding)
+    // Case 4: Fund = ₹100, 3 editors, +15% fee (odd division / rounding)
     it("Case 4: safely truncates integer minor units with floor rounding for odd divisions (₹100, 3 slots)", () => {
       // ₹100 in paise = 10,000 paise
       const result = earningsCalculationService.calculateCampaignFinancials({
@@ -44,11 +45,12 @@ describe("EarningsCalculationService Unit Tests", () => {
         platformFeePercentage: 15,
       });
 
-      expect(result.platformFeeMinor).toBe(1500); // ₹15
-      expect(result.editorRewardPoolMinor).toBe(8500); // ₹85
-      // 8500 / 3 = 2833.333... -> Math.floor -> 2833 paise (₹28.33)
-      expect(result.maximumEditorEarningMinor).toBe(2833);
-      // Ensure sum of slots never exceeds total editor reward pool: 2833 * 3 = 8499 <= 8500
+      expect(result.editorRewardPoolMinor).toBe(10000); // ₹100
+      expect(result.platformFeeMinor).toBe(1500); // +₹15
+      expect(result.campaignFundMinor).toBe(11500); // ₹115
+      // 10000 / 3 = 3333.333... -> Math.floor -> 3333 paise (₹33.33)
+      expect(result.maximumEditorEarningMinor).toBe(3333);
+      // Ensure sum of slots never exceeds total editor reward pool: 3333 * 3 = 9999 <= 10000
       expect(result.maximumEditorEarningMinor * 3).toBeLessThanOrEqual(result.editorRewardPoolMinor);
     });
 
@@ -96,9 +98,10 @@ describe("EarningsCalculationService Unit Tests", () => {
         platformFeePercentage: 15,
       });
 
-      expect(result.platformFeeMinor).toBe(150000000); // ₹1,500,000
-      expect(result.editorRewardPoolMinor).toBe(850000000); // ₹8,500,000
-      expect(result.maximumEditorEarningMinor).toBe(17000000); // ₹170,000
+      expect(result.editorRewardPoolMinor).toBe(1000000000); // ₹10,000,000
+      expect(result.platformFeeMinor).toBe(150000000); // +₹1,500,000
+      expect(result.campaignFundMinor).toBe(1150000000); // ₹11,500,000
+      expect(result.maximumEditorEarningMinor).toBe(20000000); // ₹200,000
     });
 
     // Case 10: Non-integer minor units rejected

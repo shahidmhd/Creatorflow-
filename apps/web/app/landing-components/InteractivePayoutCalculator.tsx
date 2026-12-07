@@ -7,9 +7,9 @@ export function InteractivePayoutCalculator() {
   const [views, setViews] = useState<number>(50000);
   const [ratePer1000, setRatePer1000] = useState<number>(200);
 
-  const grossAmount = Math.floor((views / 1000) * ratePer1000);
-  const platformFee = Math.floor(grossAmount * 0.15);
-  const editorPayout = grossAmount - platformFee;
+  const editorPayout = Math.floor((views / 1000) * ratePer1000);
+  const platformFee = Math.floor(editorPayout * 0.15);
+  const totalBrandCost = editorPayout + platformFee;
 
   return (
     <div className="glass-card mx-auto max-w-4xl rounded-3xl p-6 sm:p-8 md:p-10">
@@ -28,9 +28,9 @@ export function InteractivePayoutCalculator() {
 
         <div className="flex items-center gap-2 rounded-2xl bg-surface p-1 text-xs font-bold dark:bg-black/40">
           <span className="rounded-xl bg-white px-3 py-1.5 text-neutral-900 shadow-sm dark:bg-[#0e1626] dark:text-white">
-            85% Editor Split
+            100% Editor Rate
           </span>
-          <span className="px-3 py-1.5 text-neutral-500">15% Platform Fee</span>
+          <span className="px-3 py-1.5 text-neutral-500">+15% Platform Fee</span>
         </div>
       </div>
 
@@ -91,39 +91,39 @@ export function InteractivePayoutCalculator() {
 
       {/* Real-time Calculation Result Cards */}
       <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {/* Gross Pool */}
-        <div className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm dark:border-white/5 dark:bg-[#0e1626]">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
-            Gross Escrow Fund
-          </span>
-          <p className="mt-2 text-2xl font-black text-neutral-900 dark:text-white">
-            ₹{grossAmount.toLocaleString("en-IN")}
-          </p>
-          <p className="mt-1 text-[10px] text-neutral-400">Total brand campaign payout</p>
-        </div>
-
-        {/* Platform Cut (15%) */}
-        <div className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm dark:border-white/5 dark:bg-[#0e1626]">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
-            Reviral Fee (15%)
-          </span>
-          <p className="mt-2 text-2xl font-black text-neutral-500 dark:text-neutral-400">
-            ₹{platformFee.toLocaleString("en-IN")}
-          </p>
-          <p className="mt-1 text-[10px] text-neutral-400">Verification & platform escrow</p>
-        </div>
-
-        {/* Editor Net Takehome (85%) */}
+        {/* Editor Payout */}
         <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5 shadow-sm dark:border-emerald-500/40 dark:bg-emerald-500/15">
           <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-            Editor Wallet Earnings (85%)
+            Editor Payout (UPI)
           </span>
           <p className="mt-2 text-3xl font-black text-emerald-600 dark:text-emerald-400">
             ₹{editorPayout.toLocaleString("en-IN")}
           </p>
           <p className="mt-1 text-[10px] font-bold text-emerald-700/80 dark:text-emerald-300/80">
-            Directly credited upon view verification
+            100% of verified view earnings
           </p>
+        </div>
+
+        {/* +15% Platform Fee */}
+        <div className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm dark:border-white/5 dark:bg-[#0e1626]">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+            +15% Platform Fee
+          </span>
+          <p className="mt-2 text-2xl font-black text-neutral-500 dark:text-neutral-400">
+            + ₹{platformFee.toLocaleString("en-IN")}
+          </p>
+          <p className="mt-1 text-[10px] text-neutral-400">Verification &amp; platform ops</p>
+        </div>
+
+        {/* Total Brand Cost */}
+        <div className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm dark:border-white/5 dark:bg-[#0e1626]">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+            Total Campaign Cost
+          </span>
+          <p className="mt-2 text-2xl font-black text-neutral-900 dark:text-white">
+            ₹{totalBrandCost.toLocaleString("en-IN")}
+          </p>
+          <p className="mt-1 text-[10px] text-neutral-400">Editor payout + 15% fee</p>
         </div>
       </div>
     </div>

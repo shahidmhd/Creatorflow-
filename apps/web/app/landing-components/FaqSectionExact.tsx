@@ -11,19 +11,19 @@ interface FaqItem {
 const faqs: FaqItem[] = [
   {
     q: "How does the 3-step workflow work?",
-    a: "Brands deposit footage and fund an escrow pool. Certified editors apply and cut 9:16 vertical clips. When clips are published, our verification engine tracks views and releases 85% directly to editor wallets.",
+    a: "Brands share footage and launch a view-based campaign. Certified editors apply and cut 9:16 vertical clips. When clips are published, views are verified and earnings are paid manually via UPI.",
   },
   {
     q: "How much does Reviral charge?",
-    a: "Reviral retains 15% of verified payouts. If a clip gets no views, it costs nothing. Brands only pay for real, verified views.",
+    a: "Reviral adds a 15% platform fee on top of campaign budgets during creation. If a clip gets no views, it costs nothing. Brands only pay for real, verified views.",
   },
   {
-    q: "How do brands launch and fund campaigns?",
-    a: "Sign up as a brand, create a campaign brief, set your budget and view rate (e.g. ₹200 per 1,000 views). Editors apply, create clips, and post them with approved hashtags and mentions.",
+    q: "How do brands launch campaigns?",
+    a: "Book a quick onboarding call, get your work email approved, create a campaign brief, and set your budget and view rate (e.g. ₹200 per 1,000 views). Editors apply, create clips, and post them with approved mentions.",
   },
   {
     q: "How are editor payouts calculated?",
-    a: "Your verified views × your campaign rate per 1,000 = gross payout. Reviral deducts 15% platform fee and credits 85% straight to your wallet.",
+    a: "Your verified views × your campaign rate per 1,000 = your earned payout (up to the per-slot cap). Approved earnings are paid manually to your registered UPI ID.",
   },
 ];
 

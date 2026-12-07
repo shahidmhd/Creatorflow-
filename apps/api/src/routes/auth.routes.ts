@@ -12,15 +12,25 @@ export const authRoutes = Router();
 /** POST /api/v1/auth/register — called from frontend after Supabase signup */
 authRoutes.post("/register", validate(registerSchema), async (req, res, next) => {
   try {
-    const { supabaseId, email, name, username, password, role } = req.body as {
+    const { supabaseId, email, name, username, password, role, phoneNumber, upiId } = req.body as {
       supabaseId: string;
       email: string;
       name: string;
       username: string;
       password?: string;
       role: "CREATOR" | "EDITOR";
+      phoneNumber?: string;
+      upiId?: string;
     };
-    const user = await authService.getOrCreateUser(supabaseId, email, name, username, role as Role, password);
+    const user = await authService.getOrCreateUser(
+      supabaseId,
+      email,
+      name,
+      username,
+      role as Role,
+      password,
+      { phoneNumber, upiId }
+    );
     success(res, user, 201);
   } catch (err) { next(err); }
 });
@@ -60,7 +70,10 @@ authRoutes.get("/me", authenticate, async (req, res, next) => {
 /** PATCH /api/v1/auth/me */
 authRoutes.patch("/me", authenticate, validate(updateProfileSchema), async (req, res, next) => {
   try {
-    const user = await authService.updateProfile((req as AuthRequest).user.id, req.body as { name?: string; avatarUrl?: string });
+    const user = await authService.updateProfile(
+      (req as AuthRequest).user.id,
+      req.body as { name?: string; avatarUrl?: string; phoneNumber?: string }
+    );
     success(res, user);
   } catch (err) { next(err); }
 });
@@ -76,7 +89,10 @@ authRoutes.patch("/profile/creator", authenticate, validate(updateCreatorProfile
 /** PATCH /api/v1/auth/profile/editor */
 authRoutes.patch("/profile/editor", authenticate, validate(updateEditorProfileSchema), async (req, res, next) => {
   try {
-    const profile = await authService.updateEditorProfile((req as AuthRequest).user.id, req.body as { bio?: string; skills?: string[]; portfolio?: object; socialLinks?: object });
+    const profile = await authService.updateEditorProfile(
+      (req as AuthRequest).user.id,
+      req.body as { bio?: string; upiId?: string; phoneNumber?: string; skills?: string[]; portfolio?: object; socialLinks?: object }
+    );
     success(res, profile);
   } catch (err) { next(err); }
 });

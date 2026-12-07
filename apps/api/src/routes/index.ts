@@ -9,6 +9,7 @@ import { walletRoutes } from "./wallet.routes";
 import { notificationRoutes } from "./notification.routes";
 import { adminRoutes } from "./admin.routes";
 import { uploadRoutes } from "./upload.routes";
+import { brandBookingRoutes } from "./brand-booking.routes";
 
 export const router = Router();
 
@@ -22,3 +23,4 @@ router.use("/wallet", walletRoutes);
 router.use("/notifications", notificationRoutes);
 router.use("/admin", adminRoutes);
 router.use("/upload", uploadRoutes);
+router.use("/brand-bookings", brandBookingRoutes);

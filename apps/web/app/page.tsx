@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   CircleUserRound,
@@ -139,15 +139,25 @@ function getFlowFromParam(param: string | null): "creator" | "editor" | "admin" 
   return "creator";
 }
 
+function isBrandAuthParam(param: string | null): boolean {
+  return (
+    param === "creator-login" ||
+    param === "creator-create" ||
+    param === "brand-login" ||
+    param === "brand-create"
+  );
+}
+
 function HomeContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const auth = searchParams.get("auth");
+  const isBrandRedirect = isBrandAuthParam(auth);
   const isAuthFlow =
-    auth === "creator-login" || auth === "creator-create" ||
-    auth === "editor-login" || auth === "editor-create" ||
-    auth === "brand-login" || auth === "brand-create" ||
+    !isBrandRedirect &&
+    (auth === "editor-login" || auth === "editor-create" ||
     auth === "clipper-login" || auth === "clipper-create" ||
-    auth === "admin-login" || auth === "login" || auth === "signin";
+    auth === "admin-login" || auth === "login" || auth === "signin");
 
   const initialFlow = getFlowFromParam(auth);
   const [authOpen, setAuthOpen] = useState(isAuthFlow);
@@ -161,8 +171,18 @@ function HomeContent() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   useEffect(() => {
+    if (isBrandRedirect) {
+      router.replace("/book-a-call");
+    }
+  }, [isBrandRedirect, router]);
+
+  useEffect(() => {
     const handleOpenAuth = (e: Event) => {
       const customEvent = e as CustomEvent<{ mode?: "create" | "login"; flow?: "creator" | "editor" | "admin" }>;
+      if (customEvent.detail?.flow === "creator") {
+        router.push("/book-a-call");
+        return;
+      }
       if (customEvent.detail?.mode) setAuthMode(customEvent.detail.mode);
       if (customEvent.detail?.flow) setAuthFlow(customEvent.detail.flow);
       setAuthNotice("");
@@ -170,7 +190,7 @@ function HomeContent() {
     };
     window.addEventListener("open-auth", handleOpenAuth);
     return () => window.removeEventListener("open-auth", handleOpenAuth);
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     if (isAuthFlow && auth) {

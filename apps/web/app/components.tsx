@@ -89,7 +89,11 @@ export function PublicNav() {
 
   function triggerAuth(flow: "creator" | "editor" | "admin", mode: "login" | "create" = "login") {
     if (typeof window !== "undefined") {
-      const authParam = flow === "admin" ? "admin-login" : flow === "editor" ? (mode === "login" ? "editor-login" : "editor-create") : (mode === "login" ? "brand-login" : "brand-create");
+      if (flow === "creator") {
+        window.location.href = "/book-a-call";
+        return;
+      }
+      const authParam = flow === "admin" ? "admin-login" : (mode === "login" ? "editor-login" : "editor-create");
       if (window.location.pathname !== "/") {
         window.location.href = `/?auth=${authParam}`;
         return;
@@ -330,9 +334,9 @@ export function Footer() {
 
         {/* Right: Auth links */}
         <div className="flex flex-wrap items-center gap-3 font-medium text-neutral-600 dark:text-neutral-400">
-          <Link href="/?auth=creator-login" className="hover:text-black dark:hover:text-white transition">Brand sign in</Link>
+          <Link href="/book-a-call" className="hover:text-black dark:hover:text-white transition">Brand sign in</Link>
           <span className="text-neutral-300 dark:text-neutral-600">|</span>
-          <Link href="/?auth=creator-create" className="hover:text-black dark:hover:text-white transition">Start a campaign</Link>
+          <Link href="/book-a-call" className="hover:text-black dark:hover:text-white transition">Start a campaign</Link>
           <span className="text-neutral-300 dark:text-neutral-600">|</span>
           <Link href="/?auth=editor-create" className="hover:text-black dark:hover:text-white transition">Editor sign in / Join</Link>
         </div>

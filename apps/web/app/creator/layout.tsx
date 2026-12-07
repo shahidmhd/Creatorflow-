@@ -23,7 +23,7 @@ export default function CreatorLayout({ children }: { children: React.ReactNode 
     const session = getAuthSession();
     if (!session) {
       clearAuthData();
-      window.location.replace("/?auth=creator-login");
+      window.location.replace("/book-a-call");
       return;
     }
 

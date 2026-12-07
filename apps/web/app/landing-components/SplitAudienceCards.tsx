@@ -34,7 +34,7 @@ export function SplitAudienceCards() {
             {/* Button */}
             <div className="relative z-10 mt-8">
               <Link
-                href="/?auth=creator-create"
+                href="/book-a-call"
                 className="inline-flex items-center gap-2 rounded-full bg-white hover:bg-neutral-100 text-[#0c1a3e] px-7 py-3.5 text-xs font-black shadow-lg transition-transform active:scale-[0.98]"
               >
                 <span>Start a campaign</span>

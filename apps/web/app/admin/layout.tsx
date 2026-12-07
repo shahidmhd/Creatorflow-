@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { AlertTriangle, BriefcaseBusiness, CircleDollarSign, History, LayoutDashboard, LogOut, Menu, Settings, ShieldAlert, Users, X } from "lucide-react";
+import { AlertTriangle, BriefcaseBusiness, CircleDollarSign, History, LayoutDashboard, LogOut, Menu, PhoneCall, Settings, ShieldAlert, Users, X } from "lucide-react";
 import { getAuthSession, clearAuthData } from "../api";
 import { ThemeToggle, LogoBrand } from "../components";
 
@@ -12,6 +12,7 @@ const navItems = [
   { label: "Revenue", href: "/admin/revenue", Icon: CircleDollarSign },
   { label: "Campaigns", href: "/admin/campaigns", Icon: BriefcaseBusiness },
   { label: "Users", href: "/admin/users", Icon: Users },
+  { label: "Call Bookings", href: "/admin/brand-requests", Icon: PhoneCall },
   { label: "Activity Logs", href: "/admin/audit-logs", Icon: History },
   { label: "Reports & Flags", href: "/admin/reports", Icon: AlertTriangle },
   { label: "Platform Fees", href: "/admin/settings", Icon: Settings },

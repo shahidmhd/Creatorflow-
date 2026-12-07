@@ -61,7 +61,7 @@ export function HeroSectionExact() {
             <div className="relative z-50 flex flex-wrap items-center gap-3.5 pt-2">
 
               <Link
-                href="/?auth=creator-create"
+                href="/book-a-call"
                 id="hero-launch-campaign"
                 className="relative z-50 inline-flex touch-manipulation items-center gap-2.5 rounded-full bg-[#0c142b] px-7 py-3.5 text-sm font-bold text-white shadow-xl transition-all hover:bg-[#131f42] hover:shadow-2xl active:scale-[0.98] dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-100"
               >

@@ -419,7 +419,7 @@ export function CinematicHeroComposition() {
           {/* Action Buttons */}
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3.5">
             <Link
-              href="/?auth=creator-create"
+              href="/book-a-call"
               id="cta-footage"
               className="inline-flex items-center gap-2 rounded-full bg-[#0a1128] hover:bg-[#101b3b] dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-100 px-7 py-3 text-sm font-black text-white hover:opacity-95 active:scale-[0.98] transition-all shadow-xl"
             >
@@ -626,7 +626,7 @@ export function CinematicHeroComposition() {
         {/* Mobile Action Buttons */}
         <div className="flex flex-wrap items-center justify-center gap-3">
           <Link
-            href="/?auth=creator-create"
+            href="/book-a-call"
             className="inline-flex items-center gap-2 rounded-full bg-[#0a1128] px-6 py-3 text-xs font-black text-white shadow-lg dark:bg-white dark:text-black"
           >
             Launch Campaign <ArrowRight size={14} />

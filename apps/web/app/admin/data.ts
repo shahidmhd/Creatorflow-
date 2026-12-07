@@ -169,6 +169,47 @@ export interface RevenueAnalyticsResponse {
   topCampaigns: TopCampaignRevenue[];
 }
 
+export type BrandRequestStatus = "PENDING" | "APPROVED" | "REJECTED";
+
+export interface AdminBrandBooking {
+  id: string;
+  contactType: string;
+  firstName: string;
+  lastName: string;
+  workEmail: string;
+  phoneCountryCode: string;
+  phoneNumber: string;
+  companyName: string;
+  companyWebsite: string;
+  businessCategory: string;
+  targetPlatforms: string;
+  monthlyBudget: string;
+  hasExistingContent: string;
+  launchTimeline: string;
+  notes: string | null;
+  status: BrandRequestStatus;
+  adminNotes: string | null;
+  reviewedById: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  accountCreated: boolean;
+  registeredUser: {
+    id: string;
+    email: string;
+    username: string;
+    isActive: boolean;
+    createdAt: string;
+  } | null;
+}
+
+export interface AdminBrandBookingSummary {
+  total: number;
+  pending: number;
+  approved: number;
+  rejected: number;
+}
+
 export const formatRupees = (amount: number) => `₹${Math.round(amount).toLocaleString("en-IN")}`;
 export const formatPaise = (paise: number) => `₹${(Math.floor(paise || 0) / 100).toLocaleString("en-IN")}`;
 export const formatViews = (views: number) => (views || 0).toLocaleString("en-IN");

@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
   images: { remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }] },
   async redirects() {
     return [
-      { source: "/onboarding", destination: "/?auth=brand-create", permanent: false },
+      { source: "/onboarding", destination: "/book-a-call", permanent: false },
     ];
   },
   async rewrites() {

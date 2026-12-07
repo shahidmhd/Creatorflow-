@@ -56,6 +56,12 @@ enum WalletTransactionType {
   REVERSAL
 }
 
+enum BrandRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model User {
   id             String   @id @default(uuid()) @db.Uuid
   supabaseId     String   @unique
@@ -324,4 +330,31 @@ model AdminSetting {
   value     String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model BrandCallBooking {
+  id                 String             @id @default(uuid()) @db.Uuid
+  contactType        String
+  firstName          String
+  lastName           String
+  workEmail          String
+  phoneCountryCode   String             @default("+91")
+  phoneNumber        String
+  companyName        String
+  companyWebsite     String
+  businessCategory   String
+  targetPlatforms    String
+  monthlyBudget      String
+  hasExistingContent String
+  launchTimeline     String
+  notes              String?
+  status             BrandRequestStatus @default(PENDING)
+  adminNotes         String?
+  reviewedById       String?            @db.Uuid
+  reviewedAt         DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([workEmail])
+  @@index([status, createdAt])
 }

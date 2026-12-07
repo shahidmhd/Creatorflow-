@@ -3,6 +3,9 @@ import { authenticate } from "../middleware/auth";
 import { requireAdmin } from "../middleware/role";
 import { adminService } from "../services/admin.service";
 import { auditLogService } from "../services/audit-log.service";
+import { brandBookingService } from "../services/brand-booking.service";
+import { reviewBrandBookingSchema } from "../validators/brand-booking.validator";
+import { AuthRequest } from "../types";
 import { success } from "../utils/response";
 import { z } from "zod";
 import { validate } from "../middleware/validate";
@@ -136,3 +139,30 @@ adminRoutes.get("/audit-logs", async (req, res, next) => {
     success(res, result);
   } catch (err) { next(err); }
 });
+
+/** GET /api/v1/admin/brand-bookings */
+adminRoutes.get("/brand-bookings", async (req, res, next) => {
+  try {
+    const page = Number(req.query.page ?? 1);
+    const limit = Number(req.query.limit ?? 50);
+    const status = req.query.status as string | undefined;
+    const search = req.query.search as string | undefined;
+    const result = await brandBookingService.listForAdmin({ page, limit, status, search });
+    success(res, result);
+  } catch (err) { next(err); }
+});
+
+/** PATCH /api/v1/admin/brand-bookings/:id/review */
+adminRoutes.patch(
+  "/brand-bookings/:id/review",
+  validate(idSchema, "params"),
+  validate(reviewBrandBookingSchema),
+  async (req, res, next) => {
+    try {
+      const { status, adminNotes } = req.body as { status: "APPROVED" | "REJECTED"; adminNotes?: string };
+      const adminId = (req as AuthRequest).user.id;
+      const booking = await brandBookingService.review(req.params.id, adminId, status, adminNotes);
+      success(res, booking);
+    } catch (err) { next(err); }
+  }
+);

@@ -31,8 +31,8 @@ export function MarketingPage({ config }: { config: LandingConfig }) {
                     <Link href="/?auth=clipper-create" className="rounded-full bg-navy px-6 py-3.5 font-bold text-white shadow-navy">Clipper sign in / Create account <ArrowRight className="ml-1 inline" size={16} /></Link>
                   ) : (
                     <>
-                      <Link href={`/?auth=${authType}-create`} className="rounded-full bg-navy px-6 py-3.5 font-bold text-white shadow-navy">{config.primary} <ArrowRight className="ml-1 inline" size={16} /></Link>
-                      <Link href={config.accountType ? `/?auth=${authType}-login` : "/book-a-demo"} className="rounded-full border border-black/10 bg-white px-6 py-3.5 font-bold">{config.accountType ? "Sign in as a Brand" : config.secondary}</Link>
+                      <Link href="/book-a-call" className="rounded-full bg-navy px-6 py-3.5 font-bold text-white shadow-navy">{config.primary} <ArrowRight className="ml-1 inline" size={16} /></Link>
+                      <Link href="/book-a-call" className="rounded-full border border-black/10 bg-white px-6 py-3.5 font-bold">{config.accountType ? "Sign in as a Brand" : config.secondary}</Link>
                     </>
                   )}
                 </div>
@@ -62,7 +62,7 @@ export function MarketingPage({ config }: { config: LandingConfig }) {
           </div>
         </section>
         <section className="container py-20 md:py-28">
-          <div className="rounded-[2rem] bg-gradient-to-br from-navy-soft via-paper to-navy-light p-8 md:p-16"><p className="text-sm font-bold uppercase tracking-[.2em] text-neutral-700">Ready when you are</p><h2 className="mt-4 max-w-2xl text-4xl font-bold md:text-6xl">Run your next campaign without the noise.</h2><Link href={`/?auth=${authType}-create`} className="mt-8 inline-flex rounded-full bg-navy-deep px-6 py-3.5 font-bold text-white">{authType === "clipper" ? "Clipper sign in / Create account" : "Create a Brand account"} <ArrowRight className="ml-2" size={17} /></Link></div>
+          <div className="rounded-[2rem] bg-gradient-to-br from-navy-soft via-paper to-navy-light p-8 md:p-16"><p className="text-sm font-bold uppercase tracking-[.2em] text-neutral-700">Ready when you are</p><h2 className="mt-4 max-w-2xl text-4xl font-bold md:text-6xl">Run your next campaign without the noise.</h2><Link href={authType === "clipper" ? "/?auth=clipper-create" : "/book-a-call"} className="mt-8 inline-flex rounded-full bg-navy-deep px-6 py-3.5 font-bold text-white">{authType === "clipper" ? "Clipper sign in / Create account" : "Book a call for Brand access"} <ArrowRight className="ml-2" size={17} /></Link></div>
         </section>
       </main>
       <Footer />

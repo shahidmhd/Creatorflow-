@@ -25,15 +25,16 @@ authRoutes.post("/register", validate(registerSchema), async (req, res, next) =>
   } catch (err) { next(err); }
 });
 
-/** POST /api/v1/auth/login — authenticates username/password against database */
+/** POST /api/v1/auth/login — authenticates username/email and password against database */
 authRoutes.post("/login", async (req, res, next) => {
   try {
-    const { username, password } = req.body as { username?: string; password?: string };
-    if (!username || !password) {
-      res.status(422).json({ success: false, error: "Username and password are required" });
+    const { username, email, password } = req.body as { username?: string; email?: string; password?: string };
+    const identifier = (username || email || "").trim();
+    if (!identifier || !password) {
+      res.status(422).json({ success: false, error: "Username or work email and password are required" });
       return;
     }
-    const user = await authService.login(username, password);
+    const user = await authService.login(identifier, password);
     success(res, {
       token: "creatorflow_token_" + user.id,
       user: {

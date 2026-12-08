@@ -37,6 +37,30 @@ rewardRoutes.post("/:id/approve", authenticate, requireCreator, validate(idSchem
   } catch (err) { next(err); }
 });
 
+const markPaidSchema = z.object({
+  payoutReference: z.string().trim().max(120).optional().or(z.literal("")),
+});
+
+/** POST /api/v1/rewards/:id/mark-paid — creator marks approved reward paid via UPI */
+rewardRoutes.post(
+  "/:id/mark-paid",
+  authenticate,
+  requireCreator,
+  validate(idSchema, "params"),
+  validate(markPaidSchema),
+  async (req, res, next) => {
+    try {
+      const { payoutReference } = req.body as { payoutReference?: string };
+      const reward = await rewardService.markPaidByCreator(
+        req.params.id,
+        (req as AuthRequest).user.id,
+        payoutReference
+      );
+      success(res, reward);
+    } catch (err) { next(err); }
+  }
+);
+
 /** POST /api/v1/rewards/:id/views — creator updates verified views on pending reward */
 rewardRoutes.post("/:id/views", authenticate, requireCreator, validate(idSchema, "params"), validate(z.object({ verifiedViews: z.coerce.number().int().nonnegative() })), async (req, res, next) => {
   try {

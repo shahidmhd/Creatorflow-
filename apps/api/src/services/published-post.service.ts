@@ -61,7 +61,15 @@ export const publishedPostService = {
     return prisma.publishedPost.findMany({
       where: { campaignId },
       include: {
-        editor: { select: { id: true, name: true, username: true } },
+        editor: {
+          select: {
+            id: true,
+            name: true,
+            username: true,
+            phoneNumber: true,
+            editorProfile: { select: { upiId: true } },
+          },
+        },
         submission: true,
         reward: true,
       },

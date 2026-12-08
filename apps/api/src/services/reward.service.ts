@@ -212,8 +212,12 @@ export const rewardService = {
     return updated!;
   },
 
-  /** Admin marks an approved/pending reward as paid manually via UPI */
-  async markPaidByAdmin(id: string, adminId: string, payoutReference?: string) {
+  async settlePaid(
+    id: string,
+    actorId: string,
+    auditAction: "REWARD_PAID_MANUALLY" | "REWARD_PAID_BY_CREATOR",
+    payoutReference?: string
+  ) {
     const reward = await this.findById(id);
     if (reward.status === RewardStatus.CREDITED) {
       throw new ConflictError("Reward is already marked as paid");
@@ -242,8 +246,8 @@ export const rewardService = {
       `₹${(reward.netAmount / 100).toLocaleString("en-IN")} has been paid manually to your UPI${upiSuffix} for "${reward.campaign.title}".`
     );
     await auditLogService.log(
-      adminId,
-      "REWARD_PAID_MANUALLY",
+      actorId,
+      auditAction,
       "Reward",
       id,
       { status: reward.status },
@@ -251,6 +255,27 @@ export const rewardService = {
     );
 
     return updated;
+  },
+
+  /** Brand/Creator marks an approved reward on their own campaign as paid manually via UPI */
+  async markPaidByCreator(id: string, creatorId: string, payoutReference?: string) {
+    const reward = await this.findById(id);
+    if (reward.campaign.creatorId !== creatorId) {
+      throw new ForbiddenError("You do not own this campaign");
+    }
+    if (reward.status !== RewardStatus.APPROVED) {
+      throw new ConflictError(
+        reward.status === RewardStatus.CREDITED
+          ? "Reward is already marked as paid"
+          : "Approve the payout first before marking it as paid"
+      );
+    }
+    return this.settlePaid(id, creatorId, "REWARD_PAID_BY_CREATOR", payoutReference);
+  },
+
+  /** Admin marks an approved/pending reward as paid manually via UPI */
+  async markPaidByAdmin(id: string, adminId: string, payoutReference?: string) {
+    return this.settlePaid(id, adminId, "REWARD_PAID_MANUALLY", payoutReference);
   },
 
   async cancel(id: string, actorId: string) {

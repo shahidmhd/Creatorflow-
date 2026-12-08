@@ -24,6 +24,9 @@ import {
   Share2,
   Calendar,
   AlertTriangle,
+  Copy,
+  IndianRupee,
+  Phone,
 } from "lucide-react";
 import { api } from "@/app/api";
 import { StatusBadge } from "@/app/components";
@@ -98,6 +101,10 @@ interface PublishedPostItem {
   editor: {
     name: string;
     username: string;
+    phoneNumber?: string | null;
+    editorProfile?: {
+      upiId?: string | null;
+    } | null;
   };
   reward?: {
     id: string;
@@ -107,6 +114,8 @@ interface PublishedPostItem {
     grossAmount: number;
     platformFee: number;
     netAmount: number;
+    payoutReference?: string | null;
+    creditedAt?: string | null;
   };
 }
 
@@ -138,6 +147,9 @@ export default function CreatorCampaignDetailPage() {
   const [applications, setApplications] = useState<ApplicationItem[]>([]);
   const [submissions, setSubmissions] = useState<SubmissionItem[]>([]);
   const [posts, setPosts] = useState<PublishedPostItem[]>([]);
+  const [copiedUpiId, setCopiedUpiId] = useState<string | null>(null);
+  const [activePayRewardId, setActivePayRewardId] = useState<string | null>(null);
+  const [payoutRefInput, setPayoutRefInput] = useState("");
 
   // Edit Campaign Modal State
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -473,9 +485,52 @@ export default function CreatorCampaignDetailPage() {
           p.id === postId && p.reward ? { ...p, reward: { ...p.reward, status: "APPROVED" } } : p
         )
       );
-      showNotice("Payout approved! Queued for manual UPI payout by Reviral admin.");
+      showNotice("Payout approved! Editor UPI details are ready below — mark as paid once sent.");
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : "Failed to release reward");
+    } finally {
+      setBusyActionId(null);
+    }
+  };
+
+  const handleCopyUpi = (postId: string, upi: string) => {
+    navigator.clipboard?.writeText(upi);
+    setCopiedUpiId(postId);
+    setTimeout(() => setCopiedUpiId(null), 2000);
+  };
+
+  const handleMarkPaid = async (rewardId: string, postId: string) => {
+    if (busyActionId) return;
+    setBusyActionId(rewardId);
+    setErrorMessage("");
+    try {
+      const updated = await api<{ payoutReference?: string | null; creditedAt?: string | null }>(
+        `/rewards/${rewardId}/mark-paid`,
+        {
+          method: "POST",
+          body: JSON.stringify({ payoutReference: payoutRefInput.trim() }),
+        }
+      );
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === postId && p.reward
+            ? {
+                ...p,
+                reward: {
+                  ...p.reward,
+                  status: "CREDITED",
+                  payoutReference: updated?.payoutReference ?? (payoutRefInput.trim() || null),
+                  creditedAt: updated?.creditedAt ?? new Date().toISOString(),
+                },
+              }
+            : p
+        )
+      );
+      setActivePayRewardId(null);
+      setPayoutRefInput("");
+      showNotice("Marked as Paid via UPI! Editor has been notified.");
+    } catch (err: unknown) {
+      setErrorMessage(err instanceof Error ? err.message : "Failed to mark payout as paid");
     } finally {
       setBusyActionId(null);
     }
@@ -962,22 +1017,102 @@ export default function CreatorCampaignDetailPage() {
                       </span>
                     </div>
                     {isCredited && (
-                      <div className="pt-1 text-right">
-                        <span className="font-black text-emerald-600 inline-flex items-center gap-1">
-                          <CheckCircle2 size={14} /> Paid Manually via UPI
-                        </span>
+                      <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div className="space-y-0.5">
+                          <span className="font-black text-emerald-700 inline-flex items-center gap-1.5">
+                            <CheckCircle2 size={14} /> Paid Manually via UPI
+                          </span>
+                          <div className="flex flex-wrap items-center gap-3 text-[11px] text-emerald-800/80">
+                            {post.editor.editorProfile?.upiId && (
+                              <span>
+                                UPI: <strong className="font-mono">{post.editor.editorProfile.upiId}</strong>
+                              </span>
+                            )}
+                            {post.reward?.payoutReference && (
+                              <span>
+                                Ref / UTR: <strong className="font-mono">{post.reward.payoutReference}</strong>
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        {post.reward?.creditedAt && (
+                          <span className="text-[11px] font-semibold text-emerald-700">
+                            {new Date(post.reward.creditedAt).toLocaleDateString("en-IN", {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                            })}
+                          </span>
+                        )}
                       </div>
                     )}
                     {isApproved && (
-                      <div className="pt-1 text-right">
-                        <span className="font-bold text-amber-600 inline-flex items-center gap-1">
-                          <Clock size={14} /> Approved · Admin will pay manually via UPI
-                        </span>
+                      <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 space-y-2.5">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                          <span className="font-bold text-emerald-900 inline-flex items-center gap-1.5">
+                            <IndianRupee size={14} className="text-emerald-600" />
+                            Editor Manual UPI Payout Details
+                          </span>
+                          <span className="font-bold text-amber-700 inline-flex items-center gap-1 text-[11px]">
+                            <Clock size={12} /> Approved · Ready for Manual UPI Payment
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                          <div className="flex items-center justify-between rounded-lg bg-white border border-emerald-200/80 px-3 py-2">
+                            <div className="min-w-0">
+                              <span className="block text-[10px] font-bold uppercase text-neutral-400">
+                                Editor UPI ID
+                              </span>
+                              <span className="font-mono font-bold text-emerald-800 break-all">
+                                {post.editor.editorProfile?.upiId || "Not provided yet"}
+                              </span>
+                            </div>
+                            {post.editor.editorProfile?.upiId && (
+                              <button
+                                type="button"
+                                onClick={() => handleCopyUpi(post.id, post.editor.editorProfile!.upiId!)}
+                                className="ml-2 inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700 hover:bg-emerald-100 shrink-0"
+                                title="Copy UPI ID"
+                              >
+                                {copiedUpiId === post.id ? (
+                                  <>
+                                    <Check size={11} /> Copied
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy size={11} /> Copy
+                                  </>
+                                )}
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="flex items-center justify-between rounded-lg bg-white border border-emerald-200/80 px-3 py-2">
+                            <div>
+                              <span className="block text-[10px] font-bold uppercase text-neutral-400">
+                                Editor Phone
+                              </span>
+                              <span className="inline-flex items-center gap-1 font-bold text-neutral-800">
+                                <Phone size={11} className="text-navy" />
+                                {post.editor.phoneNumber || "Not provided"}
+                              </span>
+                            </div>
+                            <div className="text-right">
+                              <span className="block text-[10px] font-bold uppercase text-neutral-400">
+                                Amount
+                              </span>
+                              <span className="font-black text-emerald-700">
+                                ₹{netEditor.toLocaleString("en-IN")}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
                       </div>
                     )}
                   </div>
 
-                  <div className="flex items-center justify-end gap-2 border-t border-navy/5 pt-3">
+                  <div className="flex flex-wrap items-center justify-end gap-2 border-t border-navy/5 pt-3">
                     {post.status === "PENDING_VERIFICATION" && (
                       <button
                         onClick={() => handleVerifyPost(post.id)}
@@ -1011,6 +1146,48 @@ export default function CreatorCampaignDetailPage() {
                             : `Approve Payout (₹${netEditor.toLocaleString("en-IN")})`}
                         </button>
                       </>
+                    )}
+                    {post.status === "VERIFIED" && post.reward && isApproved && (
+                      activePayRewardId === post.reward.id ? (
+                        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+                          <input
+                            type="text"
+                            value={payoutRefInput}
+                            onChange={(e) => setPayoutRefInput(e.target.value)}
+                            placeholder="UPI UTR / Ref ID (optional)"
+                            className="rounded-full border border-navy/20 bg-surface px-3.5 py-1.5 text-xs font-medium outline-none focus:border-navy w-52"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActivePayRewardId(null);
+                              setPayoutRefInput("");
+                            }}
+                            className="rounded-full border border-neutral-200 px-3 py-1.5 text-xs font-bold text-neutral-600 hover:bg-neutral-50"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleMarkPaid(post.reward!.id, post.id)}
+                            disabled={busyActionId === post.reward.id}
+                            className="rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50 transition"
+                          >
+                            {busyActionId === post.reward.id ? "Saving..." : "Confirm Paid"}
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActivePayRewardId(post.reward!.id);
+                            setPayoutRefInput("");
+                          }}
+                          className="rounded-full bg-emerald-600 px-5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition inline-flex items-center gap-1.5"
+                        >
+                          <CheckCircle2 size={14} /> Mark as Paid (UPI)
+                        </button>
+                      )
                     )}
                   </div>
                 </div>

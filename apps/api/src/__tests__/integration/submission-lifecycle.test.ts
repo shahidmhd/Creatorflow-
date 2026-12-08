@@ -272,15 +272,31 @@ describe("Submission Lifecycle & Reward Integrity Integration Tests", () => {
     expect(secondApprove.status).toBe(409);
     expect(secondApprove.body.error).toContain("Reward is already APPROVED");
 
-    // 11. Admin marks payout as paid manually via UPI
-    const markPaidRes = await request(app)
-      .post(`/api/v1/admin/rewards/${reward!.id}/mark-paid`)
-      .set("Authorization", `Bearer ${adminToken}`)
+    // 11. Creator fetches published posts and sees editor's UPI ID & phone number
+    const campaignPostsRes = await request(app)
+      .get(`/api/v1/published-posts/campaign/${campaign.id}`)
+      .set("Authorization", `Bearer ${creatorToken}`);
+
+    expect(campaignPostsRes.status).toBe(200);
+    expect(campaignPostsRes.body.data[0].editor.phoneNumber).toBe("+91 9876543210");
+    expect(campaignPostsRes.body.data[0].editor.editorProfile.upiId).toBe("subeditor@okaxis");
+
+    // 12. Editor cannot mark their own reward as paid (403)
+    const editorMarkPaid = await request(app)
+      .post(`/api/v1/rewards/${reward!.id}/mark-paid`)
+      .set("Authorization", `Bearer ${editorToken}`)
+      .send({ payoutReference: "FAKE_UTR" });
+    expect(editorMarkPaid.status).toBe(403);
+
+    // 13. Creator marks approved payout as paid manually via UPI
+    const creatorMarkPaidRes = await request(app)
+      .post(`/api/v1/rewards/${reward!.id}/mark-paid`)
+      .set("Authorization", `Bearer ${creatorToken}`)
       .send({ payoutReference: "UTR123456789" });
 
-    expect(markPaidRes.status).toBe(200);
-    expect(markPaidRes.body.data.status).toBe(RewardStatus.CREDITED);
-    expect(markPaidRes.body.data.payoutReference).toBe("UTR123456789");
+    expect(creatorMarkPaidRes.status).toBe(200);
+    expect(creatorMarkPaidRes.body.data.status).toBe(RewardStatus.CREDITED);
+    expect(creatorMarkPaidRes.body.data.payoutReference).toBe("UTR123456789");
   });
 
   it("handles concurrent reward approval race condition atomically", async () => {
@@ -335,5 +351,14 @@ describe("Submission Lifecycle & Reward Integrity Integration Tests", () => {
 
     const updatedReward = await prisma.reward.findUnique({ where: { id: reward.id } });
     expect(updatedReward!.status).toBe(RewardStatus.APPROVED);
+
+    // Admin can also mark an APPROVED reward as paid manually via UPI
+    const adminMarkPaid = await request(app)
+      .post(`/api/v1/admin/rewards/${reward.id}/mark-paid`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ payoutReference: "ADMIN_UTR_999" });
+    expect(adminMarkPaid.status).toBe(200);
+    expect(adminMarkPaid.body.data.status).toBe(RewardStatus.CREDITED);
+    expect(adminMarkPaid.body.data.payoutReference).toBe("ADMIN_UTR_999");
   });
 });

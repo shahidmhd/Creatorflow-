@@ -10,19 +10,20 @@ export interface CreateBrandBookingInput {
   workEmail: string;
   phoneCountryCode: string;
   phoneNumber: string;
-  companyName: string;
-  companyWebsite: string;
-  businessCategory: string;
-  targetPlatforms: string;
-  monthlyBudget: string;
-  hasExistingContent: string;
-  launchTimeline: string;
+  companyName?: string;
+  companyWebsite?: string;
+  businessCategory?: string;
+  targetPlatforms?: string;
+  monthlyBudget?: string;
+  hasExistingContent?: string;
+  launchTimeline?: string;
   notes?: string;
 }
 
 export const brandBookingService = {
   async create(input: CreateBrandBookingInput) {
     const normalizedEmail = input.workEmail.trim().toLowerCase();
+    const fallbackContactName = `${input.firstName.trim()} ${input.lastName.trim()}`.trim();
 
     // Prevent duplicate pending or already-approved booking for the same work email
     const existingActive = await prisma.brandCallBooking.findFirst({
@@ -46,8 +47,19 @@ export const brandBookingService = {
 
     const booking = await prisma.brandCallBooking.create({
       data: {
-        ...input,
+        contactType: input.contactType.trim(),
+        firstName: input.firstName.trim(),
+        lastName: input.lastName.trim(),
         workEmail: normalizedEmail,
+        phoneCountryCode: input.phoneCountryCode.trim() || "+91",
+        phoneNumber: input.phoneNumber.trim(),
+        companyName: input.companyName?.trim() || fallbackContactName,
+        companyWebsite: input.companyWebsite?.trim() || "",
+        businessCategory: input.businessCategory?.trim() || input.contactType.trim(),
+        targetPlatforms: input.targetPlatforms?.trim() || "",
+        monthlyBudget: input.monthlyBudget?.trim() || "",
+        hasExistingContent: input.hasExistingContent?.trim() || "",
+        launchTimeline: input.launchTimeline?.trim() || "",
         notes: input.notes?.trim() || null,
       },
     });

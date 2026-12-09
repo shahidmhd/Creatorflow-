@@ -54,6 +54,7 @@ authRoutes.post("/login", async (req, res, next) => {
         name: user.name,
         username: user.username,
         role: user.role,
+        avatarUrl: user.avatarUrl,
       },
     });
   } catch (err) { next(err); }
@@ -72,7 +73,7 @@ authRoutes.patch("/me", authenticate, validate(updateProfileSchema), async (req,
   try {
     const user = await authService.updateProfile(
       (req as AuthRequest).user.id,
-      req.body as { name?: string; avatarUrl?: string; phoneNumber?: string }
+      req.body as { name?: string; avatarUrl?: string | null; phoneNumber?: string }
     );
     success(res, user);
   } catch (err) { next(err); }

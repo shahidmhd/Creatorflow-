@@ -444,6 +444,7 @@ export function CampaignCard({
   href?: string;
 }) {
   const [imgError, setImgError] = useState(false);
+  const [creatorAvatarError, setCreatorAvatarError] = useState(false);
 
   const maxEarningMajor = Math.floor(
     (campaign.maximumEditorEarning ||
@@ -514,9 +515,19 @@ export function CampaignCard({
         {/* Creator Info Row */}
         <div className="mt-3.5 flex items-center justify-between">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#01173b] text-[10px] font-black text-white dark:bg-white dark:text-[#01173b]">
-              {campaign.creator?.name?.slice(0, 2).toUpperCase() || "RE"}
-            </div>
+            {campaign.creator?.avatarUrl && !creatorAvatarError ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={campaign.creator.avatarUrl}
+                alt={campaign.creator?.name || "Brand"}
+                onError={() => setCreatorAvatarError(true)}
+                className="h-6 w-6 shrink-0 rounded-full object-cover border border-black/10 dark:border-white/15 bg-white"
+              />
+            ) : (
+              <div className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#01173b] text-[10px] font-black text-white dark:bg-white dark:text-[#01173b]">
+                {campaign.creator?.name?.slice(0, 2).toUpperCase() || "RE"}
+              </div>
+            )}
             <div className="min-w-0 flex items-center gap-1">
               <span className="truncate text-xs font-bold text-neutral-900 dark:text-neutral-100">
                 {campaign.creator?.name || "Creator"}

@@ -139,10 +139,10 @@ export const authService = {
     return user;
   },
 
-  async updateProfile(userId: string, data: { name?: string; avatarUrl?: string; phoneNumber?: string }) {
+  async updateProfile(userId: string, data: { name?: string; avatarUrl?: string | null; phoneNumber?: string }) {
     const cleanData = {
       ...(data.name !== undefined ? { name: data.name } : {}),
-      ...(data.avatarUrl !== undefined ? { avatarUrl: data.avatarUrl } : {}),
+      ...(data.avatarUrl !== undefined ? { avatarUrl: data.avatarUrl?.trim() || null } : {}),
       ...(data.phoneNumber !== undefined ? { phoneNumber: data.phoneNumber.trim() || null } : {}),
     };
     const user = await prisma.user.update({
@@ -154,9 +154,13 @@ export const authService = {
   },
 
   async updateCreatorProfile(userId: string, data: { bio?: string; website?: string; socialLinks?: object }) {
-    const profile = await prisma.creatorProfile.update({
+    const profile = await prisma.creatorProfile.upsert({
       where: { userId },
-      data,
+      update: data,
+      create: {
+        userId,
+        ...data,
+      },
     });
     return profile;
   },

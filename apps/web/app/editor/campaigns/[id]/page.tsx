@@ -58,6 +58,7 @@ export default function EditorCampaignDetailPage() {
   const [errorMessage, setErrorMessage] = useState("");
   const [successNotice, setSuccessNotice] = useState("");
   const [imgError, setImgError] = useState(false);
+  const [creatorAvatarError, setCreatorAvatarError] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -214,9 +215,24 @@ export default function EditorCampaignDetailPage() {
                 </span>
               </div>
               <h1 className="text-2xl font-black text-neutral-900 mt-1">{campaign.title}</h1>
-              <p className="text-xs text-neutral-400 mt-0.5">
-                By {campaign.creator?.name ?? "Creator"} (@{campaign.creator?.username ?? "creator"})
-              </p>
+              <div className="flex items-center gap-2 mt-1.5">
+                {campaign.creator?.avatarUrl && !creatorAvatarError ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={campaign.creator.avatarUrl}
+                    alt={campaign.creator?.name || "Brand"}
+                    onError={() => setCreatorAvatarError(true)}
+                    className="h-6 w-6 shrink-0 rounded-full object-cover border border-black/10 bg-white"
+                  />
+                ) : (
+                  <div className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-navy text-[10px] font-black text-white">
+                    {campaign.creator?.name?.slice(0, 2).toUpperCase() || "RE"}
+                  </div>
+                )}
+                <p className="text-xs font-semibold text-neutral-500">
+                  By {campaign.creator?.name ?? "Brand"} (@{campaign.creator?.username ?? "brand"})
+                </p>
+              </div>
             </div>
 
             {/* Editor Earning Card */}

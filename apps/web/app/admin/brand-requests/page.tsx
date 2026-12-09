@@ -257,25 +257,33 @@ export default function AdminBrandRequestsPage() {
 
                     <td className="p-4">
                       <div className="space-y-1">
-                        <p className="font-bold text-neutral-900 dark:text-white">{b.companyName}</p>
-                        <a
-                          href={normalizeWebsiteHref(b.companyWebsite)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] text-blue-600 dark:text-blue-400 hover:underline"
-                        >
-                          {b.companyWebsite} <ExternalLink size={10} />
-                        </a>
-                        <p className="text-[11px] text-neutral-500 dark:text-neutral-400">{b.businessCategory}</p>
+                        <p className="font-bold text-neutral-900 dark:text-white">{b.companyName || `${b.firstName} ${b.lastName}`}</p>
+                        {b.companyWebsite ? (
+                          <a
+                            href={normalizeWebsiteHref(b.companyWebsite)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] text-blue-600 dark:text-blue-400 hover:underline"
+                          >
+                            {b.companyWebsite} <ExternalLink size={10} />
+                          </a>
+                        ) : (
+                          <p className="text-[11px] text-neutral-400">—</p>
+                        )}
+                        <p className="text-[11px] text-neutral-500 dark:text-neutral-400">{b.businessCategory || b.contactType}</p>
                       </div>
                     </td>
 
                     <td className="p-4">
-                      <div className="space-y-0.5 text-[11px]">
-                        <p className="font-bold text-neutral-800 dark:text-neutral-200">{b.monthlyBudget}</p>
-                        <p className="text-neutral-500 dark:text-neutral-400">{b.targetPlatforms}</p>
-                        <p className="text-neutral-400">{b.launchTimeline}</p>
-                      </div>
+                      {b.monthlyBudget || b.targetPlatforms || b.launchTimeline ? (
+                        <div className="space-y-0.5 text-[11px]">
+                          {b.monthlyBudget && <p className="font-bold text-neutral-800 dark:text-neutral-200">{b.monthlyBudget}</p>}
+                          {b.targetPlatforms && <p className="text-neutral-500 dark:text-neutral-400">{b.targetPlatforms}</p>}
+                          {b.launchTimeline && <p className="text-neutral-400">{b.launchTimeline}</p>}
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-neutral-400">Contact-only request</span>
+                      )}
                     </td>
 
                     <td className="p-4">
@@ -371,9 +379,9 @@ export default function AdminBrandRequestsPage() {
               </button>
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-4 text-xs">
+            <div className={`grid gap-4 text-xs ${selectedBooking.companyWebsite || selectedBooking.monthlyBudget || selectedBooking.targetPlatforms ? "sm:grid-cols-2" : ""}`}>
               <div className="rounded-2xl bg-neutral-50 dark:bg-white/5 p-4 space-y-2">
-                <p className="font-black uppercase tracking-wider text-neutral-400 text-[10px]">Tab 1 · Contact</p>
+                <p className="font-black uppercase tracking-wider text-neutral-400 text-[10px]">Contact Details</p>
                 <p><span className="text-neutral-500">Name:</span> <strong className="text-neutral-900 dark:text-white">{selectedBooking.firstName} {selectedBooking.lastName}</strong></p>
                 <p><span className="text-neutral-500">Type:</span> <strong className="text-neutral-900 dark:text-white">{selectedBooking.contactType}</strong></p>
                 <p className="flex items-center gap-1.5">
@@ -386,29 +394,35 @@ export default function AdminBrandRequestsPage() {
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-neutral-50 dark:bg-white/5 p-4 space-y-2">
-                <p className="font-black uppercase tracking-wider text-neutral-400 text-[10px]">Tab 2 · Business &amp; Campaign</p>
-                <p className="flex items-center gap-1.5">
-                  <Building2 size={12} className="text-neutral-400" />
-                  <strong>{selectedBooking.companyName}</strong>
-                </p>
-                <p className="flex items-center gap-1.5">
-                  <Globe size={12} className="text-neutral-400" />
-                  <a
-                    href={normalizeWebsiteHref(selectedBooking.companyWebsite)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-blue-600 dark:text-blue-400 hover:underline font-semibold"
-                  >
-                    {selectedBooking.companyWebsite}
-                  </a>
-                </p>
-                <p><span className="text-neutral-500">Category:</span> <strong>{selectedBooking.businessCategory}</strong></p>
-                <p><span className="text-neutral-500">Platforms:</span> <strong>{selectedBooking.targetPlatforms}</strong></p>
-                <p><span className="text-neutral-500">Budget:</span> <strong>{selectedBooking.monthlyBudget}</strong></p>
-                <p><span className="text-neutral-500">Source Videos:</span> <strong>{selectedBooking.hasExistingContent}</strong></p>
-                <p><span className="text-neutral-500">Launch:</span> <strong>{selectedBooking.launchTimeline}</strong></p>
-              </div>
+              {(selectedBooking.companyWebsite || selectedBooking.monthlyBudget || selectedBooking.targetPlatforms) && (
+                <div className="rounded-2xl bg-neutral-50 dark:bg-white/5 p-4 space-y-2">
+                  <p className="font-black uppercase tracking-wider text-neutral-400 text-[10px]">Business &amp; Campaign</p>
+                  {selectedBooking.companyName && (
+                    <p className="flex items-center gap-1.5">
+                      <Building2 size={12} className="text-neutral-400" />
+                      <strong>{selectedBooking.companyName}</strong>
+                    </p>
+                  )}
+                  {selectedBooking.companyWebsite && (
+                    <p className="flex items-center gap-1.5">
+                      <Globe size={12} className="text-neutral-400" />
+                      <a
+                        href={normalizeWebsiteHref(selectedBooking.companyWebsite)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-blue-600 dark:text-blue-400 hover:underline font-semibold"
+                      >
+                        {selectedBooking.companyWebsite}
+                      </a>
+                    </p>
+                  )}
+                  {selectedBooking.businessCategory && <p><span className="text-neutral-500">Category:</span> <strong>{selectedBooking.businessCategory}</strong></p>}
+                  {selectedBooking.targetPlatforms && <p><span className="text-neutral-500">Platforms:</span> <strong>{selectedBooking.targetPlatforms}</strong></p>}
+                  {selectedBooking.monthlyBudget && <p><span className="text-neutral-500">Budget:</span> <strong>{selectedBooking.monthlyBudget}</strong></p>}
+                  {selectedBooking.hasExistingContent && <p><span className="text-neutral-500">Source Videos:</span> <strong>{selectedBooking.hasExistingContent}</strong></p>}
+                  {selectedBooking.launchTimeline && <p><span className="text-neutral-500">Launch:</span> <strong>{selectedBooking.launchTimeline}</strong></p>}
+                </div>
+              )}
             </div>
 
             {selectedBooking.notes && (

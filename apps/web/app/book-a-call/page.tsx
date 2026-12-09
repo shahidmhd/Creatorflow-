@@ -4,14 +4,9 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
-  ArrowLeft,
-  ArrowRight,
-  Building2,
   CalendarCheck,
   CheckCircle2,
-  ChevronRight,
   Clock,
-  Globe,
   LogIn,
   Mail,
   Phone,
@@ -33,14 +28,6 @@ interface BookingFormState {
   workEmail: string;
   phoneCountryCode: string;
   phoneNumber: string;
-  companyName: string;
-  companyWebsite: string;
-  businessCategory: string;
-  targetPlatforms: string;
-  monthlyBudget: string;
-  hasExistingContent: string;
-  launchTimeline: string;
-  notes: string;
 }
 
 const initialBookingForm: BookingFormState = {
@@ -50,14 +37,6 @@ const initialBookingForm: BookingFormState = {
   workEmail: "",
   phoneCountryCode: "+91",
   phoneNumber: "",
-  companyName: "",
-  companyWebsite: "",
-  businessCategory: "E-commerce / D2C",
-  targetPlatforms: "Instagram Reels & YouTube Shorts",
-  monthlyBudget: "₹25,000 – ₹1,00,000",
-  hasExistingContent: "Yes — Podcasts / YouTube videos ready",
-  launchTimeline: "Immediately (This week)",
-  notes: "",
 };
 
 const countryCodes = [
@@ -83,12 +62,11 @@ function BookACallContent() {
     initialModeParam === "create" ? "create" : initialModeParam === "login" ? "login" : "book"
   );
 
-  // 2-Tab Book a Call state
-  const [step, setStep] = useState<1 | 2>(1);
+  // Single-step Book a Call state (Contact details only)
   const [bookingForm, setBookingForm] = useState<BookingFormState>(initialBookingForm);
   const [bookingLoading, setBookingLoading] = useState(false);
   const [bookingError, setBookingError] = useState("");
-  const [submittedBooking, setSubmittedBooking] = useState<{ workEmail: string; companyName: string } | null>(null);
+  const [submittedBooking, setSubmittedBooking] = useState<{ workEmail: string; contactName: string } | null>(null);
 
   // Create Account & Sign In state (for admin-approved work emails)
   const [createForm, setCreateForm] = useState({
@@ -123,7 +101,7 @@ function BookACallContent() {
     if (bookingError) setBookingError("");
   };
 
-  const validateTab1 = (): boolean => {
+  const validateContact = (): boolean => {
     if (!bookingForm.firstName.trim() || !bookingForm.lastName.trim()) {
       setBookingError("Please enter your first and last name.");
       return false;
@@ -140,25 +118,14 @@ function BookACallContent() {
     return true;
   };
 
-  const handleNextStep = () => {
-    setBookingError("");
-    if (validateTab1()) {
-      setStep(2);
-    }
-  };
-
   const handleBookingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBookingError("");
-    if (!validateTab1()) {
-      setStep(1);
-      return;
-    }
-    if (!bookingForm.companyName.trim() || !bookingForm.companyWebsite.trim()) {
-      setBookingError("Please enter your company name and website or channel link.");
+    if (!validateContact()) {
       return;
     }
 
+    const fullName = `${bookingForm.firstName.trim()} ${bookingForm.lastName.trim()}`.trim();
     setBookingLoading(true);
     try {
       await api("/brand-bookings", {
@@ -167,12 +134,12 @@ function BookACallContent() {
       });
       setSubmittedBooking({
         workEmail: bookingForm.workEmail.trim().toLowerCase(),
-        companyName: bookingForm.companyName.trim(),
+        contactName: fullName,
       });
       setCreateForm((prev) => ({
         ...prev,
         email: bookingForm.workEmail.trim().toLowerCase(),
-        name: bookingForm.companyName.trim(),
+        name: fullName,
       }));
     } catch (err) {
       setBookingError(err instanceof Error ? err.message : "Failed to submit call booking request.");
@@ -300,7 +267,7 @@ function BookACallContent() {
                     <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#0a1128] text-xs font-bold text-white dark:bg-white dark:text-black">1</span>
                     <div>
                       <p className="font-bold text-neutral-900 dark:text-white">Book your intro call</p>
-                      <p className="text-xs text-neutral-500 dark:text-neutral-400">Share your contact and a few campaign details in 2 quick steps.</p>
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400">Share your contact details in 1 quick step.</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
@@ -385,11 +352,11 @@ function BookACallContent() {
                     </button>
                   </div>
                   <span className="text-[11px] font-semibold text-neutral-400">
-                    {pageMode === "book" ? "2 quick steps" : "Approved work email required"}
+                    {pageMode === "book" ? "Contact details" : "Approved work email required"}
                   </span>
                 </div>
 
-                {/* ════════════ MODE 1: BOOK A CALL (2 TABS ONLY) ════════════ */}
+                {/* ════════════ MODE 1: BOOK A CALL (CONTACT DETAILS ONLY) ════════════ */}
                 {pageMode === "book" && (
                   submittedBooking ? (
                     <div className="py-6 text-center space-y-5">
@@ -401,8 +368,8 @@ function BookACallContent() {
                           Call Booking Submitted!
                         </h2>
                         <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300 max-w-md mx-auto">
-                          Thank you! We received the onboarding request for{" "}
-                          <span className="font-bold text-neutral-900 dark:text-white">{submittedBooking.companyName}</span>.
+                          Thank you! We received the call booking request from{" "}
+                          <span className="font-bold text-neutral-900 dark:text-white">{submittedBooking.contactName}</span>.
                         </p>
                       </div>
 
@@ -438,47 +405,13 @@ function BookACallContent() {
                     </div>
                   ) : (
                     <>
-                      {/* 2-Tab Stepper Header */}
-                      <div className="mb-6 flex items-center gap-3 text-sm font-bold">
-                        <button
-                          type="button"
-                          onClick={() => { setStep(1); setBookingError(""); }}
-                          className={`inline-flex items-center gap-2 transition ${
-                            step === 1 ? "text-neutral-950 dark:text-white" : "text-neutral-500 hover:text-neutral-800 dark:text-neutral-400"
-                          }`}
-                        >
-                          <span
-                            className={`grid h-6 w-6 place-items-center rounded-full text-xs font-black ${
-                              step === 1
-                                ? "bg-[#0a1128] text-white dark:bg-white dark:text-black"
-                                : "border border-neutral-300 dark:border-white/20 text-neutral-600 dark:text-neutral-300"
-                            }`}
-                          >
-                            1
-                          </span>
-                          <span>Contact</span>
-                        </button>
-
-                        <ChevronRight size={15} className="text-neutral-400" />
-
-                        <button
-                          type="button"
-                          onClick={handleNextStep}
-                          className={`inline-flex items-center gap-2 transition ${
-                            step === 2 ? "text-neutral-950 dark:text-white" : "text-neutral-500 hover:text-neutral-800 dark:text-neutral-400"
-                          }`}
-                        >
-                          <span
-                            className={`grid h-6 w-6 place-items-center rounded-full text-xs font-black ${
-                              step === 2
-                                ? "bg-[#0a1128] text-white dark:bg-white dark:text-black"
-                                : "border border-neutral-300 dark:border-white/20 text-neutral-600 dark:text-neutral-300"
-                            }`}
-                          >
-                            2
-                          </span>
-                          <span>Business &amp; Campaign</span>
-                        </button>
+                      <div className="mb-5">
+                        <h2 className="text-lg font-black tracking-tight text-neutral-900 dark:text-white">
+                          Contact Details
+                        </h2>
+                        <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                          Enter your contact info to book your intro call.
+                        </p>
                       </div>
 
                       {bookingError && (
@@ -488,270 +421,111 @@ function BookACallContent() {
                       )}
 
                       <form onSubmit={handleBookingSubmit} className="space-y-4">
-                        {step === 1 ? (
-                          <>
-                            <label className="block">
-                              <span className="mb-1.5 block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-                                Which best describes you? <span className="text-red-500">*</span>
-                              </span>
-                              <select
-                                value={bookingForm.contactType}
-                                onChange={(e) => updateBooking("contactType", e.target.value)}
-                                className="w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-100/70 dark:bg-white/5 px-3.5 py-2.5 text-sm font-medium outline-none focus:border-navy"
-                              >
-                                <option value="A brand / business">A brand / business</option>
-                                <option value="Podcast / Long-form creator">Podcast / Long-form creator</option>
-                                <option value="E-commerce / D2C brand">E-commerce / D2C brand</option>
-                                <option value="Media / Talent agency">Media / Talent agency</option>
-                              </select>
-                            </label>
+                        <label className="block">
+                          <span className="mb-1.5 block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
+                            Which best describes you? <span className="text-red-500">*</span>
+                          </span>
+                          <select
+                            value={bookingForm.contactType}
+                            onChange={(e) => updateBooking("contactType", e.target.value)}
+                            className="w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-100/70 dark:bg-white/5 px-3.5 py-2.5 text-sm font-medium outline-none focus:border-navy"
+                          >
+                            <option value="A brand / business">A brand / business</option>
+                            <option value="Podcast / Long-form creator">Podcast / Long-form creator</option>
+                            <option value="E-commerce / D2C brand">E-commerce / D2C brand</option>
+                            <option value="Media / Talent agency">Media / Talent agency</option>
+                          </select>
+                        </label>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                              <label className="block">
-                                <span className="mb-1.5 block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-                                  First name <span className="text-red-500">*</span>
-                                </span>
-                                <input
-                                  required
-                                  type="text"
-                                  value={bookingForm.firstName}
-                                  onChange={(e) => updateBooking("firstName", e.target.value)}
-                                  placeholder="Aarav"
-                                  className="w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-100/70 dark:bg-white/5 px-3.5 py-2.5 text-sm outline-none focus:border-navy"
-                                />
-                              </label>
-                              <label className="block">
-                                <span className="mb-1.5 block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-                                  Last name <span className="text-red-500">*</span>
-                                </span>
-                                <input
-                                  required
-                                  type="text"
-                                  value={bookingForm.lastName}
-                                  onChange={(e) => updateBooking("lastName", e.target.value)}
-                                  placeholder="Sharma"
-                                  className="w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-100/70 dark:bg-white/5 px-3.5 py-2.5 text-sm outline-none focus:border-navy"
-                                />
-                              </label>
-                            </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <label className="block">
+                            <span className="mb-1.5 block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
+                              First name <span className="text-red-500">*</span>
+                            </span>
+                            <input
+                              required
+                              type="text"
+                              value={bookingForm.firstName}
+                              onChange={(e) => updateBooking("firstName", e.target.value)}
+                              placeholder="Aarav"
+                              className="w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-100/70 dark:bg-white/5 px-3.5 py-2.5 text-sm outline-none focus:border-navy"
+                            />
+                          </label>
+                          <label className="block">
+                            <span className="mb-1.5 block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
+                              Last name <span className="text-red-500">*</span>
+                            </span>
+                            <input
+                              required
+                              type="text"
+                              value={bookingForm.lastName}
+                              onChange={(e) => updateBooking("lastName", e.target.value)}
+                              placeholder="Sharma"
+                              className="w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-100/70 dark:bg-white/5 px-3.5 py-2.5 text-sm outline-none focus:border-navy"
+                            />
+                          </label>
+                        </div>
 
-                            <label className="block">
-                              <span className="mb-1.5 block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-                                Work email <span className="text-red-500">*</span>
-                              </span>
-                              <div className="flex items-center gap-2 rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-100/70 dark:bg-white/5 px-3.5 py-2.5">
-                                <Mail size={15} className="text-neutral-400 shrink-0" />
-                                <input
-                                  required
-                                  type="email"
-                                  value={bookingForm.workEmail}
-                                  onChange={(e) => updateBooking("workEmail", e.target.value)}
-                                  placeholder="you@company.com"
-                                  className="w-full bg-transparent text-sm outline-none"
-                                />
-                              </div>
-                              <span className="mt-1 block text-[11px] text-neutral-400">
-                                After admin approval, this work email unlocks Create Account &amp; Sign In.
-                              </span>
-                            </label>
+                        <label className="block">
+                          <span className="mb-1.5 block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
+                            Work email <span className="text-red-500">*</span>
+                          </span>
+                          <div className="flex items-center gap-2 rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-100/70 dark:bg-white/5 px-3.5 py-2.5">
+                            <Mail size={15} className="text-neutral-400 shrink-0" />
+                            <input
+                              required
+                              type="email"
+                              value={bookingForm.workEmail}
+                              onChange={(e) => updateBooking("workEmail", e.target.value)}
+                              placeholder="you@company.com"
+                              className="w-full bg-transparent text-sm outline-none"
+                            />
+                          </div>
+                          <span className="mt-1 block text-[11px] text-neutral-400">
+                            After admin approval, this work email unlocks Create Account &amp; Sign In.
+                          </span>
+                        </label>
 
-                            <label className="block">
-                              <span className="mb-1.5 block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-                                Phone number <span className="text-red-500">*</span>
-                              </span>
-                              <div className="flex items-center gap-2 rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-100/70 dark:bg-white/5 px-3 py-1.5">
-                                <select
-                                  aria-label="Country code"
-                                  value={bookingForm.phoneCountryCode}
-                                  onChange={(e) => updateBooking("phoneCountryCode", e.target.value)}
-                                  className="bg-transparent text-sm font-semibold outline-none pr-1"
-                                >
-                                  {countryCodes.map((c) => (
-                                    <option key={c.code} value={c.code}>
-                                      {c.label}
-                                    </option>
-                                  ))}
-                                </select>
-                                <span className="h-5 w-px bg-neutral-300 dark:bg-white/15" />
-                                <Phone size={14} className="text-neutral-400 shrink-0" />
-                                <input
-                                  required
-                                  type="tel"
-                                  value={bookingForm.phoneNumber}
-                                  onChange={(e) => updateBooking("phoneNumber", e.target.value)}
-                                  placeholder="98765 43210"
-                                  className="w-full bg-transparent py-1 text-sm outline-none"
-                                />
-                              </div>
-                            </label>
+                        <label className="block">
+                          <span className="mb-1.5 block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
+                            Phone number <span className="text-red-500">*</span>
+                          </span>
+                          <div className="flex items-center gap-2 rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-100/70 dark:bg-white/5 px-3 py-1.5">
+                            <select
+                              aria-label="Country code"
+                              value={bookingForm.phoneCountryCode}
+                              onChange={(e) => updateBooking("phoneCountryCode", e.target.value)}
+                              className="bg-transparent text-sm font-semibold outline-none pr-1"
+                            >
+                              {countryCodes.map((c) => (
+                                <option key={c.code} value={c.code}>
+                                  {c.label}
+                                </option>
+                              ))}
+                            </select>
+                            <span className="h-5 w-px bg-neutral-300 dark:bg-white/15" />
+                            <Phone size={14} className="text-neutral-400 shrink-0" />
+                            <input
+                              required
+                              type="tel"
+                              value={bookingForm.phoneNumber}
+                              onChange={(e) => updateBooking("phoneNumber", e.target.value)}
+                              placeholder="98765 43210"
+                              className="w-full bg-transparent py-1 text-sm outline-none"
+                            />
+                          </div>
+                        </label>
 
-                            <div className="flex justify-end pt-3">
-                              <button
-                                type="button"
-                                onClick={handleNextStep}
-                                className="inline-flex items-center gap-2 rounded-full bg-[#0a1128] px-7 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-[#131f42] dark:bg-white dark:text-black"
-                              >
-                                <span>Next</span>
-                                <ArrowRight size={15} />
-                              </button>
-                            </div>
-                          </>
-                        ) : (
-                          <>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                              <label className="block">
-                                <span className="mb-1.5 block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-                                  Company name <span className="text-red-500">*</span>
-                                </span>
-                                <div className="flex items-center gap-2 rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-100/70 dark:bg-white/5 px-3.5 py-2.5">
-                                  <Building2 size={15} className="text-neutral-400 shrink-0" />
-                                  <input
-                                    required
-                                    type="text"
-                                    value={bookingForm.companyName}
-                                    onChange={(e) => updateBooking("companyName", e.target.value)}
-                                    placeholder="Acme Studio"
-                                    className="w-full bg-transparent text-sm outline-none"
-                                  />
-                                </div>
-                              </label>
-                              <label className="block">
-                                <span className="mb-1.5 block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-                                  Company website / Channel <span className="text-red-500">*</span>
-                                </span>
-                                <div className="flex items-center gap-2 rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-100/70 dark:bg-white/5 px-3.5 py-2.5">
-                                  <Globe size={15} className="text-neutral-400 shrink-0" />
-                                  <input
-                                    required
-                                    type="text"
-                                    value={bookingForm.companyWebsite}
-                                    onChange={(e) => updateBooking("companyWebsite", e.target.value)}
-                                    placeholder="https://yourbrand.com"
-                                    className="w-full bg-transparent text-sm outline-none"
-                                  />
-                                </div>
-                              </label>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                              <label className="block">
-                                <span className="mb-1.5 block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-                                  Business category <span className="text-red-500">*</span>
-                                </span>
-                                <select
-                                  value={bookingForm.businessCategory}
-                                  onChange={(e) => updateBooking("businessCategory", e.target.value)}
-                                  className="w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-100/70 dark:bg-white/5 px-3.5 py-2.5 text-sm font-medium outline-none focus:border-navy"
-                                >
-                                  <option value="E-commerce / D2C">E-commerce / D2C</option>
-                                  <option value="Tech & SaaS">Tech &amp; SaaS</option>
-                                  <option value="Podcast & Media">Podcast &amp; Media</option>
-                                  <option value="Fashion & Lifestyle">Fashion &amp; Lifestyle</option>
-                                  <option value="Fitness & Wellness">Fitness &amp; Wellness</option>
-                                  <option value="Gaming & Esports">Gaming &amp; Esports</option>
-                                  <option value="Finance & Education">Finance &amp; Education</option>
-                                  <option value="Other">Other</option>
-                                </select>
-                              </label>
-
-                              <label className="block">
-                                <span className="mb-1.5 block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-                                  Target clip platforms <span className="text-red-500">*</span>
-                                </span>
-                                <select
-                                  value={bookingForm.targetPlatforms}
-                                  onChange={(e) => updateBooking("targetPlatforms", e.target.value)}
-                                  className="w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-100/70 dark:bg-white/5 px-3.5 py-2.5 text-sm font-medium outline-none focus:border-navy"
-                                >
-                                  <option value="Instagram Reels & YouTube Shorts">Instagram Reels &amp; YouTube Shorts</option>
-                                  <option value="Instagram Reels">Instagram Reels only</option>
-                                  <option value="YouTube Shorts">YouTube Shorts only</option>
-                                </select>
-                              </label>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                              <label className="block">
-                                <span className="mb-1.5 block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-                                  Monthly campaign budget <span className="text-red-500">*</span>
-                                </span>
-                                <select
-                                  value={bookingForm.monthlyBudget}
-                                  onChange={(e) => updateBooking("monthlyBudget", e.target.value)}
-                                  className="w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-100/70 dark:bg-white/5 px-3.5 py-2.5 text-sm font-medium outline-none focus:border-navy"
-                                >
-                                  <option value="Under ₹25,000">Under ₹25,000</option>
-                                  <option value="₹25,000 – ₹1,00,000">₹25,000 – ₹1,00,000</option>
-                                  <option value="₹1,00,000 – ₹5,00,000">₹1,00,000 – ₹5,00,000</option>
-                                  <option value="₹5,00,000+">₹5,00,000+</option>
-                                </select>
-                              </label>
-
-                              <label className="block">
-                                <span className="mb-1.5 block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-                                  How soon do you want to launch? <span className="text-red-500">*</span>
-                                </span>
-                                <select
-                                  value={bookingForm.launchTimeline}
-                                  onChange={(e) => updateBooking("launchTimeline", e.target.value)}
-                                  className="w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-100/70 dark:bg-white/5 px-3.5 py-2.5 text-sm font-medium outline-none focus:border-navy"
-                                >
-                                  <option value="Immediately (This week)">Immediately (This week)</option>
-                                  <option value="Within 2–4 weeks">Within 2–4 weeks</option>
-                                  <option value="Next month / Exploring">Next month / Exploring</option>
-                                </select>
-                              </label>
-                            </div>
-
-                            <label className="block">
-                              <span className="mb-1.5 block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-                                Do you already have long-form source videos? <span className="text-red-500">*</span>
-                              </span>
-                              <select
-                                value={bookingForm.hasExistingContent}
-                                onChange={(e) => updateBooking("hasExistingContent", e.target.value)}
-                                className="w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-100/70 dark:bg-white/5 px-3.5 py-2.5 text-sm font-medium outline-none focus:border-navy"
-                              >
-                                <option value="Yes — Podcasts / YouTube videos ready">Yes — Podcasts / YouTube videos ready</option>
-                                <option value="Yes — Product / Event footage ready">Yes — Product / Event footage ready</option>
-                                <option value="Not yet — Planning upcoming shoots">Not yet — Planning upcoming shoots</option>
-                              </select>
-                            </label>
-
-                            <label className="block">
-                              <span className="mb-1.5 block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-                                Campaign goals or preferred call slot (optional)
-                              </span>
-                              <textarea
-                                rows={2}
-                                value={bookingForm.notes}
-                                onChange={(e) => updateBooking("notes", e.target.value)}
-                                placeholder="e.g. Looking for 20 Instagram Reels/month from our weekly founder podcast. Preferred call time: 4 PM IST."
-                                className="w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-100/70 dark:bg-white/5 px-3.5 py-2 text-sm outline-none focus:border-navy"
-                              />
-                            </label>
-
-                            <div className="flex items-center justify-between pt-3">
-                              <button
-                                type="button"
-                                onClick={() => { setStep(1); setBookingError(""); }}
-                                className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 dark:bg-white/10 px-5 py-2.5 text-sm font-bold text-neutral-700 dark:text-white hover:bg-neutral-200 dark:hover:bg-white/20 transition"
-                              >
-                                <ArrowLeft size={15} />
-                                <span>Back</span>
-                              </button>
-
-                              <button
-                                type="submit"
-                                disabled={bookingLoading}
-                                className="inline-flex items-center gap-2 rounded-full bg-[#0a1128] px-7 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-[#131f42] disabled:opacity-60 dark:bg-white dark:text-black"
-                              >
-                                <span>{bookingLoading ? "Submitting..." : "Book a Call"}</span>
-                                <Sparkles size={15} />
-                              </button>
-                            </div>
-                          </>
-                        )}
+                        <div className="flex justify-end pt-3">
+                          <button
+                            type="submit"
+                            disabled={bookingLoading}
+                            className="inline-flex items-center gap-2 rounded-full bg-[#0a1128] px-7 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-[#131f42] disabled:opacity-60 dark:bg-white dark:text-black"
+                          >
+                            <span>{bookingLoading ? "Submitting..." : "Book a Call"}</span>
+                            <Sparkles size={15} />
+                          </button>
+                        </div>
                       </form>
                     </>
                   )

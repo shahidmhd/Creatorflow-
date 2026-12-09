@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BriefcaseBusiness, LayoutGrid, LogOut, Menu, Settings, X } from "lucide-react";
-import { getAuthSession, clearAuthData } from "../api";
+import { BriefcaseBusiness, LayoutGrid, LogOut, Menu, Settings, X, Camera } from "lucide-react";
+import { api, getAuthSession, getAuthToken, setAuthData, clearAuthData } from "../api";
 import { ThemeToggle, LogoBrand } from "../components";
 
 const navItems = [
@@ -17,6 +17,11 @@ export default function CreatorLayout({ children }: { children: React.ReactNode 
   const pathname = usePathname();
   const [checkingSession, setCheckingSession] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [brandUser, setBrandUser] = useState<{ name: string; avatarUrl?: string | null }>({
+    name: "Brand",
+    avatarUrl: null,
+  });
+  const [avatarError, setAvatarError] = useState(false);
 
   useEffect(() => {
     const session = getAuthSession();
@@ -31,7 +36,46 @@ export default function CreatorLayout({ children }: { children: React.ReactNode 
       window.location.replace(dest);
       return;
     }
+
+    setBrandUser({
+      name: session.name || session.username || "Brand",
+      avatarUrl: session.avatarUrl || null,
+    });
     setCheckingSession(false);
+
+    // Fetch latest profile (including logo/avatarUrl) from server
+    api<{ name?: string; avatarUrl?: string | null }>("/auth/me")
+      .then((me) => {
+        if (!me) return;
+        setBrandUser({
+          name: me.name || session.name || "Brand",
+          avatarUrl: me.avatarUrl ?? null,
+        });
+        setAvatarError(false);
+        const token = getAuthToken();
+        if (token) {
+          setAuthData(token, {
+            ...session,
+            name: me.name || session.name,
+            avatarUrl: me.avatarUrl ?? null,
+          });
+        }
+      })
+      .catch(() => {});
+
+    const onSessionUpdated = () => {
+      const latest = getAuthSession();
+      if (latest) {
+        setBrandUser({
+          name: latest.name || latest.username || "Brand",
+          avatarUrl: latest.avatarUrl ?? null,
+        });
+        setAvatarError(false);
+      }
+    };
+
+    window.addEventListener("reviral:session-updated", onSessionUpdated);
+    return () => window.removeEventListener("reviral:session-updated", onSessionUpdated);
   }, []);
 
   const logout = () => {
@@ -70,13 +114,40 @@ export default function CreatorLayout({ children }: { children: React.ReactNode 
             );
           })}
         </nav>
-        <button
-          onClick={logout}
-          className="mt-auto flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-neutral-600 dark:text-neutral-300 transition hover:bg-navy-soft dark:hover:bg-white/5 hover:text-navy dark:hover:text-cyan-400"
-        >
-          <LogOut size={18} />
-          Log out
-        </button>
+        <div className="mt-auto space-y-2 border-t border-black/5 dark:border-white/10 pt-4">
+          <Link
+            href="/creator/settings"
+            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-navy-soft dark:hover:bg-white/5"
+            title="Update Brand Logo & Profile"
+          >
+            {brandUser.avatarUrl && !avatarError ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={brandUser.avatarUrl}
+                alt={brandUser.name}
+                onError={() => setAvatarError(true)}
+                className="h-9 w-9 shrink-0 rounded-full object-cover border border-black/10 dark:border-white/15 bg-white"
+              />
+            ) : (
+              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-navy text-xs font-black text-white dark:bg-white dark:text-navy">
+                {brandUser.name.slice(0, 2).toUpperCase()}
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-bold text-neutral-900 dark:text-white">{brandUser.name}</p>
+              <p className="text-[11px] font-semibold text-blue-600 dark:text-cyan-400">
+                {brandUser.avatarUrl ? "Update logo" : "Add brand logo"}
+              </p>
+            </div>
+          </Link>
+          <button
+            onClick={logout}
+            className="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-neutral-600 dark:text-neutral-300 transition hover:bg-navy-soft dark:hover:bg-white/5 hover:text-navy dark:hover:text-cyan-400"
+          >
+            <LogOut size={18} />
+            Log out
+          </button>
+        </div>
       </aside>
 
       {/* Mobile Sidebar Overlay & Drawer */}
@@ -153,6 +224,26 @@ export default function CreatorLayout({ children }: { children: React.ReactNode 
           </div>
           <span className="hidden text-sm font-medium text-neutral-500 dark:text-neutral-400 lg:block">Brand workspace</span>
           <div className="flex items-center gap-3">
+            <Link
+              href="/creator/settings"
+              className="inline-flex items-center gap-2 rounded-full border border-black/10 dark:border-white/15 bg-white/80 dark:bg-white/10 pl-1.5 pr-3 py-1 text-xs font-bold text-neutral-700 dark:text-white hover:bg-neutral-50 dark:hover:bg-white/20 transition"
+              title="Update Brand Logo"
+            >
+              {brandUser.avatarUrl && !avatarError ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={brandUser.avatarUrl}
+                  alt={brandUser.name}
+                  onError={() => setAvatarError(true)}
+                  className="h-6 w-6 rounded-full object-cover border border-black/10 bg-white"
+                />
+              ) : (
+                <span className="grid h-6 w-6 place-items-center rounded-full bg-navy text-[10px] font-black text-white dark:bg-white dark:text-navy">
+                  <Camera size={12} />
+                </span>
+              )}
+              <span className="hidden sm:inline">{brandUser.avatarUrl ? "Brand Logo" : "Add Logo"}</span>
+            </Link>
             <ThemeToggle />
             <button
               onClick={logout}

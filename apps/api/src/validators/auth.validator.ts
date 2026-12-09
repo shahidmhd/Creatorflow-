@@ -13,7 +13,7 @@ export const registerSchema = z.object({
 
 export const updateProfileSchema = z.object({
   name: z.string().min(2).max(80).optional(),
-  avatarUrl: z.string().url().optional(),
+  avatarUrl: z.string().url("Please enter a valid image URL").nullable().optional().or(z.literal("")),
   phoneNumber: z.string().trim().max(25).optional().or(z.literal("")),
 });
 

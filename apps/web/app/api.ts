@@ -7,6 +7,7 @@ export interface UserSession {
   name: string;
   username: string;
   role: Role;
+  avatarUrl?: string | null;
 }
 
 const rawApiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";

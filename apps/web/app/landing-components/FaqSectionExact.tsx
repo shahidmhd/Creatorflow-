@@ -10,20 +10,24 @@ interface FaqItem {
 
 const faqs: FaqItem[] = [
   {
-    q: "How does the 3-step workflow work?",
-    a: "Brands share footage and launch a view-based campaign. Certified editors apply and cut 9:16 vertical clips. When clips are published, views are verified and earnings are paid manually via UPI.",
+    q: "1. What is Reviral?",
+    a: "Reviral is a performance-based content distribution marketplace. Brands, film/music creators, and youtube creators share official content, and editors and clipping pages turn it into short clips that reach new audiences. Everyone is rewarded for real results.",
   },
   {
-    q: "How much does Reviral charge?",
-    a: "Reviral adds a 15% platform fee on top of campaign budgets during creation. If a clip gets no views, it costs nothing. Brands only pay for real, verified views.",
+    q: "2. Who can join Reviral, and is it free?",
+    a: "Video editors, clipping pages and micro-influencers can join, starting in Kerala. It is free for editors and clipping pages, and nothing is deducted from what they earn. To get started, join our WhatsApp community through the link on our Instagram page, where we announce new campaigns.",
   },
   {
-    q: "How do brands launch campaigns?",
-    a: "Book a quick onboarding call, get your work email approved, create a campaign brief, and set your budget and view rate (e.g. ₹200 per 1,000 views). Editors apply, create clips, and post them with approved mentions.",
+    q: "3. How does Reviral charge brands?",
+    a: "Reviral charges a 15% platform fee on each campaign. Brands set their own campaign budget and approve content before it goes live, and spend never goes beyond the budget they set.",
   },
   {
-    q: "How are editor payouts calculated?",
-    a: "Your verified views × your campaign rate per 1,000 = your earned payout (up to the per-slot cap). Approved earnings are paid manually to your registered UPI ID.",
+    q: "4. How do brands launch and fund a campaign?",
+    a: "Share what you want promoted, the official material to clip and your budget. Once the campaign is funded, it goes live to our community of editors and clipping pages. You can follow how it is performing along the way.",
+  },
+  {
+    q: "5. How do editors get paid?",
+    a: "Editors earn based on the verified views their clips deliver. Views are checked before anything is paid, and earnings are credited weekly.",
   },
 ];
 

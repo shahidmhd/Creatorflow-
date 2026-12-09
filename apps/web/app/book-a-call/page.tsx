@@ -278,42 +278,42 @@ function BookACallContent() {
             <div className="lg:col-span-5 space-y-7 pt-2">
               <div className="inline-flex items-center gap-2 rounded-full border border-navy/15 bg-white/90 dark:bg-white/5 dark:border-white/10 px-3.5 py-1.5 text-xs font-bold text-navy dark:text-sky-300 shadow-xs">
                 <CalendarCheck size={14} />
-                <span>BRAND ONBOARDING · 1:1 STRATEGY CALL</span>
+                <span>ONBOARDING · INTRO CALL</span>
               </div>
 
               <div>
                 <h1 className="text-4xl sm:text-5xl font-black tracking-[-0.04em] leading-[1.06] text-neutral-950 dark:text-white">
-                  Book a Free 1:1 Demo
+                  Book a Free Intro Call
                 </h1>
                 <p className="mt-4 text-base leading-relaxed text-neutral-600 dark:text-neutral-300">
-                  See how Reviral helps brands turn long-form videos into viral Instagram Reels &amp; YouTube Shorts — paying only for verified views.
+                  Tell us about your brand and what you want to promote. After a quick call, we&apos;ll approve your work email so you can start campaigns on Reviral and pay only for verified views.
                 </p>
               </div>
 
               {/* Project-specific onboarding flow guide */}
               <div className="rounded-3xl border border-black/5 dark:border-white/10 bg-white/80 dark:bg-white/5 p-5 space-y-4 shadow-xs">
                 <p className="text-xs font-black uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                  How Brand Access Works
+                  How brand access works
                 </p>
                 <div className="space-y-3 text-sm">
                   <div className="flex items-start gap-3">
                     <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#0a1128] text-xs font-bold text-white dark:bg-white dark:text-black">1</span>
                     <div>
-                      <p className="font-bold text-neutral-900 dark:text-white">Book your strategy call</p>
-                      <p className="text-xs text-neutral-500 dark:text-neutral-400">Share your contact &amp; campaign details in 2 quick steps.</p>
+                      <p className="font-bold text-neutral-900 dark:text-white">Book your intro call</p>
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400">Share your contact and a few campaign details in 2 quick steps.</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
                     <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-navy-soft text-xs font-bold text-navy dark:bg-white/10 dark:text-sky-300">2</span>
                     <div>
-                      <p className="font-bold text-neutral-900 dark:text-white">Admin approves your work email</p>
-                      <p className="text-xs text-neutral-500 dark:text-neutral-400">After reviewing your fit, our team approves your work email.</p>
+                      <p className="font-bold text-neutral-900 dark:text-white">Get approved</p>
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400">After our call, we approve your work email.</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
                     <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-navy-soft text-xs font-bold text-navy dark:bg-white/10 dark:text-sky-300">3</span>
                     <div>
-                      <p className="font-bold text-neutral-900 dark:text-white">Create account &amp; launch campaigns</p>
+                      <p className="font-bold text-neutral-900 dark:text-white">Create your account and launch campaigns</p>
                       <p className="text-xs text-neutral-500 dark:text-neutral-400">Use your approved work email to register and sign in anytime.</p>
                     </div>
                   </div>

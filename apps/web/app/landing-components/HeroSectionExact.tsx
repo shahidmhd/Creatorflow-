@@ -22,10 +22,10 @@ export function HeroSectionExact() {
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
 
-        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+        <div className="flex flex-col items-center">
 
-          {/* LEFT COLUMN */}
-          <div className="relative z-30 space-y-6 text-left lg:col-span-7">
+          {/* CENTERED HERO CONTENT */}
+          <div className="relative z-30 mx-auto flex max-w-4xl flex-col items-center space-y-6 text-center">
 
             {/* Badge */}
             <div className="inline-flex items-center gap-2 rounded-full border border-neutral-200/90 bg-neutral-100/80 px-3.5 py-1.5 text-xs font-semibold text-neutral-800 shadow-xs backdrop-blur-sm dark:border-white/10 dark:bg-white/5 dark:text-neutral-200">
@@ -44,21 +44,21 @@ export function HeroSectionExact() {
 
               a{" "}
 
-              <span className="inline-block bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text pb-1 pr-3.5 font-black italic text-transparent">
+              <span className="inline-block bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text pb-1 px-1.5 font-black italic text-transparent">
                 second life
               </span>
 
             </h1>
 
             {/* Description */}
-            <p className="max-w-lg text-sm font-medium leading-relaxed text-neutral-600 dark:text-neutral-300 sm:text-base">
+            <p className="mx-auto max-w-xl text-sm font-medium leading-relaxed text-neutral-600 dark:text-neutral-300 sm:text-base">
 
               Got a long video, like a podcast or a talk? Editors on Reviral cut it into short clips and post them online. You set a budget and pay only for the views those clips really get.
 
             </p>
 
             {/* CTA BUTTONS */}
-            <div className="relative z-50 flex flex-wrap items-center gap-3.5 pt-2">
+            <div className="relative z-50 flex flex-wrap items-center justify-center gap-3.5 pt-2">
 
               <Link
                 href="/book-a-call"
@@ -80,7 +80,7 @@ export function HeroSectionExact() {
             </div>
 
             {/* TRUST BADGES */}
-            <div className="relative z-30 flex flex-wrap items-center gap-6 pt-4 text-xs font-bold text-neutral-700 dark:text-neutral-300 sm:gap-8">
+            <div className="relative z-30 flex flex-wrap items-center justify-center gap-6 pt-4 text-xs font-bold text-neutral-700 dark:text-neutral-300 sm:gap-8">
 
               <div className="flex items-center gap-2">
                 <CheckCircle2
@@ -111,15 +111,15 @@ export function HeroSectionExact() {
           </div>
 
           {/* RIGHT COLUMN - HERO VISUAL */}
-          <div className="relative z-0 mt-6 flex items-center justify-center pointer-events-none lg:col-span-5 lg:mt-0">
+          {/* <div className="relative z-0 mt-6 flex items-center justify-center pointer-events-none lg:col-span-5 lg:mt-0">
 
-            {/* Main Visual Container */}
+            
             <div className="relative flex aspect-[4/5] w-full max-w-[420px] items-center justify-center">
 
-              {/* Purple Background Shape */}
+           
               <div className="absolute inset-x-4 inset-y-2 rotate-3 transform rounded-[44px] bg-gradient-to-tr from-[#cfc3f8] via-[#bfabf7] to-[#a78bfa] shadow-2xl dark:from-[#3a2f64] dark:to-[#4e3a8c] dark:shadow-purple-950/40" />
 
-              {/* Podcaster Image */}
+             
               <div className="relative z-10 h-[92%] w-[88%] overflow-hidden rounded-[38px] border border-white/40 bg-neutral-900 shadow-xl dark:border-white/10">
 
                 <img
@@ -127,13 +127,11 @@ export function HeroSectionExact() {
                   alt="Creator podcasting with microphone"
                   className="h-full w-full object-cover object-top"
                   draggable={false}
-                  // @ts-ignore
                   fetchPriority="high"
                 />
 
               </div>
 
-              {/* Decorative Burst */}
               <div className="pointer-events-none absolute -top-3 right-2 z-30 text-neutral-900 dark:text-white sm:right-4">
 
                 <svg
@@ -152,10 +150,10 @@ export function HeroSectionExact() {
 
               </div>
 
-              {/* Floating Phone Mockup */}
+              
               <div className="pointer-events-none absolute -right-2 top-12 z-20 aspect-[9/18] w-[180px] rotate-6 rounded-[34px] border-4 border-neutral-900/90 bg-neutral-950 p-2 shadow-2xl transition-transform duration-300 sm:-right-8 sm:w-[205px] sm:hover:rotate-3">
 
-                {/* Phone Screen */}
+          
                 <div className="relative h-full w-full overflow-hidden rounded-[26px] bg-black">
 
                   <img
@@ -163,18 +161,18 @@ export function HeroSectionExact() {
                     alt="Viral concert short clip"
                     className="h-full w-full object-cover"
                     draggable={false}
-                    // @ts-ignore
+            
                     fetchPriority="high"
                   />
 
-                  {/* Music Icon */}
+               
                   <div className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white backdrop-blur-md">
 
                     <Music size={11} />
 
                   </div>
 
-                  {/* Play Button */}
+               
                   <div className="pointer-events-none absolute inset-0 m-auto flex h-12 w-12 items-center justify-center rounded-full border border-white/60 bg-white/40 text-white shadow-lg backdrop-blur-md">
 
                     <Play
@@ -184,7 +182,7 @@ export function HeroSectionExact() {
 
                   </div>
 
-                  {/* Views Badge */}
+                
                   <div className="absolute bottom-3.5 left-3.5 inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/70 px-2.5 py-1 text-[11px] font-black text-white backdrop-blur-md">
 
                     <Eye size={12} className="text-white" />
@@ -199,7 +197,7 @@ export function HeroSectionExact() {
 
             </div>
 
-          </div>
+          </div> */}
 
         </div>
 

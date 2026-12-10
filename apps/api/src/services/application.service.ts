@@ -59,7 +59,34 @@ export const applicationService = {
   async findByEditor(editorId: string) {
     return prisma.campaignApplication.findMany({
       where: { editorId },
-      include: { campaign: { select: { id: true, title: true, status: true, rewardAmount: true, currency: true, deadline: true, videoUrl: true } } },
+      include: {
+        campaign: {
+          select: {
+            id: true,
+            title: true,
+            status: true,
+            category: true,
+            thumbnail: true,
+            rewardAmount: true,
+            editorRewardPool: true,
+            editorSlots: true,
+            maximumEditorEarning: true,
+            earningPer1000Views: true,
+            socialPlatform: true,
+            currency: true,
+            deadline: true,
+            videoUrl: true,
+            creator: {
+              select: {
+                id: true,
+                name: true,
+                username: true,
+                avatarUrl: true,
+              },
+            },
+          },
+        },
+      },
       orderBy: { createdAt: "desc" },
     });
   },

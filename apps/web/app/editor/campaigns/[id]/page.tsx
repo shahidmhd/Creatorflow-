@@ -52,6 +52,8 @@ export default function EditorCampaignDetailPage() {
 
   const [campaign, setCampaign] = useState<CampaignDetail | null>(null);
   const [existingApp, setExistingApp] = useState<ApplicationRecord | null>(null);
+  const [myClipsCount, setMyClipsCount] = useState(0);
+  const [myCombinedViews, setMyCombinedViews] = useState(0);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -70,12 +72,30 @@ export default function EditorCampaignDetailPage() {
         const campaignData = await api<CampaignDetail>(`/campaigns/${campaignId}`);
         if (isMounted) setCampaign(campaignData);
 
-        // Check if editor has already applied
+        // Check if editor has already applied & count existing submitted clips
         try {
-          const myApps = await api<ApplicationRecord[]>("/applications/mine");
+          const [myApps, mySubs] = await Promise.all([
+            api<ApplicationRecord[]>("/applications/mine"),
+            api<
+              Array<{
+                id: string;
+                campaignId: string;
+                publishedPost?: { status?: string; verifiedViews?: number } | null;
+              }>
+            >("/submissions/mine").catch(() => []),
+          ]);
           const found = myApps.find((a) => a.campaignId === campaignId);
           if (isMounted && found) {
             setExistingApp(found);
+          }
+          if (isMounted) {
+            const campaignSubs = (mySubs || []).filter((s) => s.campaignId === campaignId);
+            setMyClipsCount(campaignSubs.length);
+            const totalViews = campaignSubs.reduce((sum, s) => {
+              if (s.publishedPost?.status !== "VERIFIED") return sum;
+              return sum + (s.publishedPost.verifiedViews || 0);
+            }, 0);
+            setMyCombinedViews(totalViews);
           }
         } catch {
           // Ignore if unauthenticated
@@ -381,7 +401,7 @@ export default function EditorCampaignDetailPage() {
                   {existingApp.status === "PENDING" &&
                     "The creator is reviewing your pitch. Once approved, you can create and submit your content directly."}
                   {existingApp.status === "APPROVED" &&
-                    "Your application has been approved! Head over to your submissions to start working on your content."}
+                    `Your slot is approved! You can submit multiple clips for this campaign (${myClipsCount} clip${myClipsCount === 1 ? "" : "s"} submitted · ${myCombinedViews.toLocaleString("en-IN")} verified views so far).`}
                   {existingApp.status === "REJECTED" &&
                     "Your application was not selected for this campaign."}
                   {existingApp.status === "WITHDRAWN" &&
@@ -398,11 +418,19 @@ export default function EditorCampaignDetailPage() {
                       <Video size={13} /> Access Raw Footage <ExternalLink size={12} />
                     </a>
                   )}
+                  {existingApp.status === "APPROVED" && (
+                    <Link
+                      href={`/editor/submissions/${campaign.id}?newClip=1`}
+                      className="inline-block rounded-full bg-emerald-600 px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 transition"
+                    >
+                      {myClipsCount > 0 ? "Submit Another Clip" : "Submit First Clip"}
+                    </Link>
+                  )}
                   <Link
-                    href="/editor/submissions"
-                    className="inline-block rounded-full bg-emerald-600 px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 transition"
+                    href={`/editor/submissions/${campaign.id}`}
+                    className="inline-block rounded-full border border-emerald-600/30 bg-white px-5 py-2 text-xs font-bold text-emerald-700 shadow-sm hover:bg-emerald-50 transition"
                   >
-                    View My Submissions
+                    View Campaign Clips ({myClipsCount})
                   </Link>
                 </div>
               </div>

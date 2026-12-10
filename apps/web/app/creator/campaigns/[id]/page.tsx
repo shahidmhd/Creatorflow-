@@ -28,7 +28,7 @@ import {
   IndianRupee,
   Phone,
 } from "lucide-react";
-import { api } from "@/app/api";
+import { api, formatInrFromPaise } from "@/app/api";
 import { StatusBadge } from "@/app/components";
 
 interface CreatorCampaign {
@@ -94,11 +94,14 @@ interface SubmissionItem {
 
 interface PublishedPostItem {
   id: string;
+  editorId?: string;
   postUrl: string;
   platform: string;
   verifiedViews?: number;
   status: "PENDING_VERIFICATION" | "VERIFIED" | "REJECTED";
+  createdAt?: string;
   editor: {
+    id?: string;
     name: string;
     username: string;
     phoneNumber?: string | null;
@@ -563,12 +566,10 @@ export default function CreatorCampaignDetailPage() {
   const editorPoolTotal = (campaign.editorRewardPool ?? campaign.rewardAmount) / 100;
 
   const paidNetMajor = campaign.totalPaidNet !== undefined
-    ? Math.round(campaign.totalPaidNet / 100)
-    : Math.round(
-        posts
-          .filter((p) => p.reward?.status === "APPROVED" || p.reward?.status === "CREDITED")
-          .reduce((sum, p) => sum + (p.reward?.netAmount || 0), 0) / 100
-      );
+    ? campaign.totalPaidNet / 100
+    : posts
+        .filter((p) => p.reward?.status === "APPROVED" || p.reward?.status === "CREDITED")
+        .reduce((sum, p) => sum + (p.reward?.netAmount || 0), 0) / 100;
 
   const maxPerEditor =
     (campaign.maximumEditorEarning ??
@@ -906,10 +907,15 @@ export default function CreatorCampaignDetailPage() {
                 className="rounded-2xl border border-navy/10 bg-white p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
               >
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold text-sm text-neutral-900">{sub.editor.name}</span>
                     <span className="text-xs text-neutral-400">@{sub.editor.username}</span>
                     <StatusBadge status={sub.status} />
+                    {sub.submittedAt && (
+                      <span className="text-[10px] font-medium text-neutral-400">
+                        • {new Date(sub.submittedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                      </span>
+                    )}
                   </div>
                   {sub.caption && (
                     <p className="text-xs text-neutral-600 mt-1 italic">&ldquo;{sub.caption}&rdquo;</p>
@@ -959,8 +965,73 @@ export default function CreatorCampaignDetailPage() {
       {/* ══════════════════════════════════════════════════
           TAB 3: PUBLISHED LIVE POSTS & REWARDS
       ══════════════════════════════════════════════════ */}
-      {tab === "posts" && (
+      {tab === "posts" && (() => {
+        const editorCombinedMap = posts.reduce((map, p) => {
+          const key = p.editor.id || p.editorId || p.editor.username;
+          const existing = map.get(key) ?? {
+            key,
+            name: p.editor.name,
+            username: p.editor.username,
+            clipsCount: 0,
+            verifiedClipsCount: 0,
+            totalViews: 0,
+            totalNetPaise: 0,
+          };
+          existing.clipsCount += 1;
+          if (p.status === "VERIFIED") {
+            existing.verifiedClipsCount += 1;
+            existing.totalViews += p.verifiedViews ?? p.reward?.verifiedViews ?? 0;
+          }
+          if (p.reward && p.reward.status !== "CANCELLED") {
+            existing.totalNetPaise += p.reward.netAmount || 0;
+          }
+          map.set(key, existing);
+          return map;
+        }, new Map<string, { key: string; name: string; username: string; clipsCount: number; verifiedClipsCount: number; totalViews: number; totalNetPaise: number }>());
+
+        const editorSummaries = Array.from(editorCombinedMap.values());
+
+        return (
         <div className="space-y-4">
+          {editorSummaries.length > 0 && (
+            <div className="rounded-2xl border border-navy/10 bg-white p-5 shadow-sm space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-black uppercase tracking-wider text-neutral-500">
+                  Editor Combined Views &amp; Payout Summary (All Clips)
+                </h3>
+                <span className="text-[11px] font-semibold text-neutral-400">
+                  Slot Cap: ₹{maxPerEditor.toLocaleString("en-IN")} / editor
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {editorSummaries.map((es) => (
+                  <div
+                    key={es.key}
+                    className="rounded-xl border border-navy/10 bg-surface/60 p-3.5 flex items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-bold text-neutral-900 truncate">
+                        {es.name} <span className="font-normal text-neutral-400">@{es.username}</span>
+                      </p>
+                      <p className="text-[11px] text-neutral-500 mt-0.5">
+                        {es.clipsCount} clip{es.clipsCount === 1 ? "" : "s"} ({es.verifiedClipsCount} verified) •{" "}
+                        <strong className="text-navy">{es.totalViews.toLocaleString("en-IN")} total views</strong>
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className="block text-[10px] font-bold uppercase text-neutral-400">
+                        Total Earned
+                      </span>
+                      <span className="text-sm font-black text-emerald-700">
+                        {formatInrFromPaise(es.totalNetPaise)}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {posts.length === 0 ? (
             <div className="rounded-2xl border border-navy/10 bg-white p-12 text-center shadow-sm">
               <Share2 size={28} className="mx-auto text-neutral-300 mb-2" />
@@ -975,6 +1046,7 @@ export default function CreatorCampaignDetailPage() {
               const netEditor = post.reward ? post.reward.netAmount / 100 : 0;
               const isApproved = post.reward?.status === "APPROVED";
               const isCredited = post.reward?.status === "CREDITED";
+              const editorTotal = editorCombinedMap.get(post.editor.id || post.editorId || post.editor.username);
 
               return (
                 <div
@@ -999,7 +1071,7 @@ export default function CreatorCampaignDetailPage() {
 
                   <div className="rounded-xl bg-surface/60 p-3 text-xs space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-neutral-700">Verified Views:</span>
+                      <span className="font-bold text-neutral-700">Clip Verified Views:</span>
                       <span className="font-bold text-navy">
                         {(post.verifiedViews ?? post.reward?.verifiedViews ?? 0).toLocaleString(
                           "en-IN"
@@ -1007,10 +1079,16 @@ export default function CreatorCampaignDetailPage() {
                         views
                       </span>
                     </div>
-                    <div className="flex items-center justify-between text-neutral-500">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-neutral-500">
                       <span>
-                        Editor Earned: <strong className="text-emerald-700">₹{netEditor.toLocaleString("en-IN")}</strong> (Cap: ₹
-                        {maxPerEditor.toLocaleString("en-IN")})
+                        Clip Earned: <strong className="text-emerald-700">₹{netEditor.toLocaleString("en-IN")}</strong>
+                        {editorTotal && editorTotal.clipsCount > 1 && (
+                          <span className="text-neutral-400">
+                            {" "}
+                            • All Clips Total: {formatInrFromPaise(editorTotal.totalNetPaise)}
+                          </span>
+                        )}{" "}
+                        (Cap: ₹{maxPerEditor.toLocaleString("en-IN")})
                       </span>
                       <span className="text-[11px] font-semibold">
                         {isCredited ? "Paid via UPI" : isApproved ? "Queued for Manual Payout" : "Pending Approval"}
@@ -1195,7 +1273,8 @@ export default function CreatorCampaignDetailPage() {
             })
           )}
         </div>
-      )}
+        );
+      })()}
 
       {/* ══════════════════════════════════════════════════
           TAB 4: BRIEF & GUIDELINES

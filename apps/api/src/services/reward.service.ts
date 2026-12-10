@@ -1,9 +1,10 @@
-import { RewardStatus } from "@prisma/client";
+import { RewardStatus, Campaign } from "@prisma/client";
 import { prisma } from "../repositories/prisma";
 import { NotFoundError, ForbiddenError, ConflictError } from "../errors";
 import { auditLogService } from "./audit-log.service";
 import { notificationService } from "./notification.service";
 import { config } from "../config";
+import { earningsCalculationService } from "./earnings-calculation.service";
 
 async function getFeePercentage(): Promise<number> {
   const setting = await prisma.adminSetting.findUnique({
@@ -12,6 +13,73 @@ async function getFeePercentage(): Promise<number> {
   if (!setting) return config.defaults.platformFeePercentage;
   const parsed = parseInt(setting.value, 10);
   return isNaN(parsed) ? config.defaults.platformFeePercentage : parsed;
+}
+
+/**
+ * Computes view-based reward for a clip using the editor's combined verified views
+ * across all non-cancelled clips in the same campaign, while respecting the slot cap.
+ */
+async function computeCombinedClipsReward(params: {
+  campaign: Campaign;
+  editorId: string;
+  clipViews: number;
+  feePercentage: number;
+  excludeRewardId?: string;
+}) {
+  const { campaign, editorId, feePercentage, excludeRewardId } = params;
+  const verifiedViews = Math.max(0, params.clipViews);
+
+  const maxEarning =
+    campaign.maximumEditorEarning > 0
+      ? campaign.maximumEditorEarning
+      : Math.floor((campaign.editorRewardPool || campaign.rewardAmount) / (campaign.editorSlots || 1));
+
+  const rate =
+    campaign.earningPer1000Views > 0
+      ? campaign.earningPer1000Views
+      : campaign.minimumViews > 0
+      ? Math.floor(maxEarning / (campaign.minimumViews / 1000))
+      : Math.floor(maxEarning / 10);
+
+  const priorRewards = await prisma.reward.findMany({
+    where: {
+      campaignId: campaign.id,
+      editorId,
+      status: { not: RewardStatus.CANCELLED },
+      ...(excludeRewardId ? { id: { not: excludeRewardId } } : {}),
+    },
+    select: {
+      verifiedViews: true,
+      netAmount: true,
+      calculatedAmount: true,
+    },
+  });
+
+  const priorVerifiedViews = priorRewards.reduce((sum, r) => sum + r.verifiedViews, 0);
+  const priorNetAmount = priorRewards.reduce((sum, r) => sum + r.netAmount, 0);
+  const priorCalculatedAmount = priorRewards.reduce((sum, r) => sum + r.calculatedAmount, 0);
+
+  const combinedVerifiedViews = priorVerifiedViews + verifiedViews;
+  const combinedResult = earningsCalculationService.calculateEditorEarning({
+    verifiedViews: combinedVerifiedViews,
+    earningPer1000ViewsMinor: rate,
+    maximumEditorEarningMinor: maxEarning,
+  });
+
+  const netAmount = Math.max(0, combinedResult.finalEarningMinor - priorNetAmount);
+  const calculatedAmount = Math.max(0, combinedResult.calculatedEarningMinor - priorCalculatedAmount);
+  const platformFee = feePercentage > 0 ? Math.floor((netAmount * feePercentage) / 100) : 0;
+  const grossAmount = netAmount + platformFee;
+
+  return {
+    verifiedViews,
+    calculatedAmount,
+    netAmount,
+    platformFee,
+    grossAmount,
+    combinedVerifiedViews,
+    combinedNetAmount: Math.max(combinedResult.finalEarningMinor, priorNetAmount + netAmount),
+  };
 }
 
 export const rewardService = {
@@ -34,30 +102,17 @@ export const rewardService = {
     let netAmount = 0;
 
     if (options?.isViews && (campaign.earningPer1000Views > 0 || amountOrViews > 0)) {
-      verifiedViews = Math.max(0, amountOrViews);
-      const maxEarning =
-        campaign.maximumEditorEarning > 0
-          ? campaign.maximumEditorEarning
-          : Math.floor((campaign.editorRewardPool || campaign.rewardAmount) / (campaign.editorSlots || 1));
-
-      const rate =
-        campaign.earningPer1000Views > 0
-          ? campaign.earningPer1000Views
-          : campaign.minimumViews > 0
-          ? Math.floor(maxEarning / (campaign.minimumViews / 1000))
-          : Math.floor(maxEarning / 10);
-
-      const { earningsCalculationService } = await import("./earnings-calculation.service");
-      const earningResult = earningsCalculationService.calculateEditorEarning({
-        verifiedViews,
-        earningPer1000ViewsMinor: rate,
-        maximumEditorEarningMinor: maxEarning,
+      const computed = await computeCombinedClipsReward({
+        campaign,
+        editorId,
+        clipViews: amountOrViews,
+        feePercentage,
       });
-
-      calculatedAmount = earningResult.calculatedEarningMinor;
-      netAmount = earningResult.finalEarningMinor;
-      platformFee = feePercentage > 0 ? Math.floor((netAmount * feePercentage) / 100) : 0;
-      grossAmount = netAmount + platformFee;
+      verifiedViews = computed.verifiedViews;
+      calculatedAmount = computed.calculatedAmount;
+      netAmount = computed.netAmount;
+      platformFee = computed.platformFee;
+      grossAmount = computed.grossAmount;
     } else {
       netAmount = campaign.editorRewardPool || campaign.rewardAmount || amountOrViews;
       platformFee = feePercentage > 0 ? Math.floor((netAmount * feePercentage) / 100) : 0;
@@ -101,39 +156,30 @@ export const rewardService = {
     if (!campaign) throw new NotFoundError("Campaign");
 
     const feePercentage = campaign.platformFeePercentage ?? (await getFeePercentage());
-    const maxEarning =
-      campaign.maximumEditorEarning > 0
-        ? campaign.maximumEditorEarning
-        : Math.floor((campaign.editorRewardPool || campaign.rewardAmount) / (campaign.editorSlots || 1));
-
-    const rate =
-      campaign.earningPer1000Views > 0
-        ? campaign.earningPer1000Views
-        : campaign.minimumViews > 0
-        ? Math.floor(maxEarning / (campaign.minimumViews / 1000))
-        : Math.floor(maxEarning / 10);
-
-    const { earningsCalculationService } = await import("./earnings-calculation.service");
-    const earningResult = earningsCalculationService.calculateEditorEarning({
-      verifiedViews: Math.max(0, verifiedViews),
-      earningPer1000ViewsMinor: rate,
-      maximumEditorEarningMinor: maxEarning,
+    const computed = await computeCombinedClipsReward({
+      campaign,
+      editorId: reward.editorId,
+      clipViews: verifiedViews,
+      feePercentage,
+      excludeRewardId: id,
     });
 
-    const netAmount = earningResult.finalEarningMinor;
-    const platformFee = feePercentage > 0 ? Math.floor((netAmount * feePercentage) / 100) : 0;
-    const grossAmount = netAmount + platformFee;
-
-    const updated = await prisma.reward.update({
-      where: { id },
-      data: {
-        verifiedViews: Math.max(0, verifiedViews),
-        calculatedAmount: earningResult.calculatedEarningMinor,
-        netAmount,
-        platformFee,
-        grossAmount,
-      },
-    });
+    const [updated] = await prisma.$transaction([
+      prisma.reward.update({
+        where: { id },
+        data: {
+          verifiedViews: computed.verifiedViews,
+          calculatedAmount: computed.calculatedAmount,
+          netAmount: computed.netAmount,
+          platformFee: computed.platformFee,
+          grossAmount: computed.grossAmount,
+        },
+      }),
+      prisma.publishedPost.update({
+        where: { id: reward.publishedPostId },
+        data: { verifiedViews: computed.verifiedViews },
+      }),
+    ]);
 
     return updated;
   },

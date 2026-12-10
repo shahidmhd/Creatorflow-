@@ -21,7 +21,7 @@ import {
   Video,
   ExternalLink,
 } from "lucide-react";
-import { api } from "@/app/api";
+import { api, formatInrFromPaise } from "@/app/api";
 import { CampaignCard, CampaignCardData } from "@/app/components";
 
 export default function EditorBrowseCampaignsPage() {
@@ -146,14 +146,14 @@ export default function EditorBrowseCampaignsPage() {
                 <div className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 backdrop-blur-md border border-white/10">
                   <TrendingUp size={13} className="text-emerald-400" />
                   <span className="font-bold text-white">
-                    Max Payout: ₹{Math.round((featured.maximumEditorEarning || 0) / 100).toLocaleString("en-IN")}
+                    Max Payout: {formatInrFromPaise(featured.maximumEditorEarning || 0)}
                   </span>
                 </div>
 
                 <div className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 backdrop-blur-md border border-white/10">
                   <Eye size={13} className="text-sky-400" />
                   <span className="font-bold text-white">
-                    ₹{Math.round((featured.earningPer1000Views || 0) / 100).toLocaleString("en-IN")} / 1k views
+                    {formatInrFromPaise(featured.earningPer1000Views || 0)} / 1k views
                   </span>
                 </div>
 

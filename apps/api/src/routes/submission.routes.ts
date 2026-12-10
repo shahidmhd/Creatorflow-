@@ -10,6 +10,7 @@ import { validate } from "../middleware/validate";
 
 const createSchema = z.object({
   campaignId: z.string().uuid(),
+  submissionId: z.string().uuid().optional(),
   contentUrl: z.string().url(),
   caption: z.string().max(2000).optional(),
   notes: z.string().max(1000).optional(),
@@ -22,8 +23,13 @@ export const submissionRoutes = Router();
 /** POST /api/v1/submissions */
 submissionRoutes.post("/", authenticate, requireEditor, validate(createSchema), async (req, res, next) => {
   try {
-    const { campaignId, contentUrl, caption, notes } = req.body as z.infer<typeof createSchema>;
-    const sub = await submissionService.create((req as AuthRequest).user.id, campaignId, { contentUrl, caption, notes });
+    const { campaignId, submissionId, contentUrl, caption, notes } = req.body as z.infer<typeof createSchema>;
+    const sub = await submissionService.create((req as AuthRequest).user.id, campaignId, {
+      submissionId,
+      contentUrl,
+      caption,
+      notes,
+    });
     created(res, sub);
   } catch (err) { next(err); }
 });

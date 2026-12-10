@@ -121,7 +121,7 @@ describe("Submission Lifecycle & Reward Integrity Integration Tests", () => {
     expect(res.body.error).toContain("must have an approved application");
   });
 
-  it("allows submission, prevents duplicate submissions, handles revisions cleanly", async () => {
+  it("allows multiple clips per approved slot and handles targeted revisions cleanly", async () => {
     const campaign = await prisma.campaign.create({
       data: {
         creatorId,
@@ -144,7 +144,7 @@ describe("Submission Lifecycle & Reward Integrity Integration Tests", () => {
       },
     });
 
-    // 1. Initial submission
+    // 1. Initial submission (Clip 1)
     const subRes1 = await request(app)
       .post("/api/v1/submissions")
       .set("Authorization", `Bearer ${editorToken}`)
@@ -158,20 +158,21 @@ describe("Submission Lifecycle & Reward Integrity Integration Tests", () => {
     expect(subRes1.body.data.status).toBe("SUBMITTED");
     const subId = subRes1.body.data.id;
 
-    // 2. Attempt duplicate submission while SUBMITTED -> Should fail with 409
-    const subResDuplicate = await request(app)
+    // 2. Submit a second clip while Clip 1 is SUBMITTED -> Should succeed with 201
+    const subRes2 = await request(app)
       .post("/api/v1/submissions")
       .set("Authorization", `Bearer ${editorToken}`)
       .send({
         campaignId: campaign.id,
-        contentUrl: "https://example.com/draft-duplicate.mp4",
-        caption: "Duplicate",
+        contentUrl: "https://example.com/clip-2.mp4",
+        caption: "Clip 2",
       });
 
-    expect(subResDuplicate.status).toBe(409);
-    expect(subResDuplicate.body.error).toContain("An active submission already exists");
+    expect(subRes2.status).toBe(201);
+    expect(subRes2.body.data.id).not.toBe(subId);
+    expect(subRes2.body.data.status).toBe("SUBMITTED");
 
-    // 3. Creator requests changes
+    // 3. Creator requests changes on Clip 1
     const reqChangesRes = await request(app)
       .post(`/api/v1/submissions/${subId}/request-changes`)
       .set("Authorization", `Bearer ${creatorToken}`)
@@ -181,12 +182,13 @@ describe("Submission Lifecycle & Reward Integrity Integration Tests", () => {
     expect(reqChangesRes.body.data.status).toBe("CHANGES_REQUESTED");
     expect(reqChangesRes.body.data.feedback).toBe("Needs higher volume and faster cuts");
 
-    // 4. Editor resubmits revised content -> Should update the SAME submission, not create duplicate row
+    // 4. Editor resubmits revised Clip 1 with submissionId -> Updates Clip 1 in place
     const resubmitRes = await request(app)
       .post("/api/v1/submissions")
       .set("Authorization", `Bearer ${editorToken}`)
       .send({
         campaignId: campaign.id,
+        submissionId: subId,
         contentUrl: "https://example.com/draft-v2-revised.mp4",
         caption: "Draft v2 with faster cuts",
       });
@@ -196,11 +198,11 @@ describe("Submission Lifecycle & Reward Integrity Integration Tests", () => {
     expect(resubmitRes.body.data.status).toBe("SUBMITTED");
     expect(resubmitRes.body.data.contentUrl).toBe("https://example.com/draft-v2-revised.mp4");
 
-    // Verify DB count is still 1
+    // Verify DB count is 2 (Clip 1 + Clip 2)
     const totalSubs = await prisma.contentSubmission.count({
       where: { campaignId: campaign.id, editorId },
     });
-    expect(totalSubs).toBe(1);
+    expect(totalSubs).toBe(2);
 
     // 5. Creator approves content
     const approveSubRes = await request(app)
@@ -297,6 +299,94 @@ describe("Submission Lifecycle & Reward Integrity Integration Tests", () => {
     expect(creatorMarkPaidRes.status).toBe(200);
     expect(creatorMarkPaidRes.body.data.status).toBe(RewardStatus.CREDITED);
     expect(creatorMarkPaidRes.body.data.payoutReference).toBe("UTR123456789");
+  });
+
+  it("calculates combined verified-views earnings across multiple clips up to the slot cap", async () => {
+    const campaign = await prisma.campaign.create({
+      data: {
+        creatorId,
+        title: "[SUB_TEST] Multi-Clip Combined Views Campaign",
+        description: "Multi-clip view calculation test",
+        category: "Tech",
+        socialPlatform: "Instagram",
+        rewardAmount: 50000, // ₹500
+        editorRewardPool: 50000,
+        maximumEditorEarning: 50000, // ₹500 cap for 1 slot
+        earningPer1000Views: 10000, // ₹100 / 1,000 views
+        editorSlots: 1,
+        deadline: new Date(Date.now() + 86400000),
+        status: CampaignStatus.PUBLISHED,
+      },
+    });
+
+    await prisma.campaignApplication.create({
+      data: {
+        campaignId: campaign.id,
+        editorId,
+        status: ApplicationStatus.APPROVED,
+      },
+    });
+
+    const [sub1, sub2] = await Promise.all([
+      prisma.contentSubmission.create({
+        data: {
+          campaignId: campaign.id,
+          editorId,
+          contentUrl: "https://example.com/multi-1.mp4",
+          status: SubmissionStatus.APPROVED,
+        },
+      }),
+      prisma.contentSubmission.create({
+        data: {
+          campaignId: campaign.id,
+          editorId,
+          contentUrl: "https://example.com/multi-2.mp4",
+          status: SubmissionStatus.APPROVED,
+        },
+      }),
+    ]);
+
+    const [post1, post2] = await Promise.all([
+      prisma.publishedPost.create({
+        data: {
+          submissionId: sub1.id,
+          campaignId: campaign.id,
+          editorId,
+          postUrl: "https://instagram.com/reel/multi-1",
+          platform: "Instagram",
+        },
+      }),
+      prisma.publishedPost.create({
+        data: {
+          submissionId: sub2.id,
+          campaignId: campaign.id,
+          editorId,
+          postUrl: "https://instagram.com/reel/multi-2",
+          platform: "Instagram",
+        },
+      }),
+    ]);
+
+    // Clip 1: 1,500 verified views -> ₹150 (15000 paise)
+    const verify1 = await request(app)
+      .post(`/api/v1/published-posts/${post1.id}/verify`)
+      .set("Authorization", `Bearer ${creatorToken}`)
+      .send({ verifiedViews: 1500 });
+    expect(verify1.status).toBe(200);
+
+    const reward1 = await prisma.reward.findUnique({ where: { publishedPostId: post1.id } });
+    expect(reward1!.netAmount).toBe(15000);
+
+    // Clip 2: 4,500 verified views -> Combined views = 6,000 (₹600 uncapped), capped at ₹500 -> ₹350 (35000 paise)
+    const verify2 = await request(app)
+      .post(`/api/v1/published-posts/${post2.id}/verify`)
+      .set("Authorization", `Bearer ${creatorToken}`)
+      .send({ verifiedViews: 4500 });
+    expect(verify2.status).toBe(200);
+
+    const reward2 = await prisma.reward.findUnique({ where: { publishedPostId: post2.id } });
+    expect(reward2!.netAmount).toBe(35000);
+    expect(reward1!.netAmount + reward2!.netAmount).toBe(50000);
   });
 
   it("handles concurrent reward approval race condition atomically", async () => {

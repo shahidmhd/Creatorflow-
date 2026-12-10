@@ -14,7 +14,7 @@ import {
   ExternalLink,
   User,
 } from "lucide-react";
-import { api } from "@/app/api";
+import { api, formatInrFromPaise } from "@/app/api";
 
 interface RewardItem {
   id: string;
@@ -75,21 +75,38 @@ export default function EditorEarningsPage() {
   const awaitingUpiRewards = rewards.filter((r) => r.status === "APPROVED");
   const pendingReviewRewards = rewards.filter((r) => r.status === "PENDING");
 
-  const paidViaUpiMajor = Math.round(
-    paidRewards.reduce((sum, r) => sum + r.netAmount, 0) / 100
-  );
-  const awaitingUpiMajor = Math.round(
-    awaitingUpiRewards.reduce((sum, r) => sum + r.netAmount, 0) / 100
-  );
-  const pendingReviewMajor = Math.round(
-    pendingReviewRewards.reduce((sum, r) => sum + r.netAmount, 0) / 100
-  );
-  const totalEarnedMajor = paidViaUpiMajor + awaitingUpiMajor;
+  const paidViaUpiPaise = paidRewards.reduce((sum, r) => sum + r.netAmount, 0);
+  const awaitingUpiPaise = awaitingUpiRewards.reduce((sum, r) => sum + r.netAmount, 0);
+  const pendingReviewPaise = pendingReviewRewards.reduce((sum, r) => sum + r.netAmount, 0);
+  const totalEarnedPaise = paidViaUpiPaise + awaitingUpiPaise;
 
   const filteredRewards = rewards.filter((r) => {
     if (filterStatus === "ALL") return true;
     return r.status === filterStatus;
   });
+
+  // Aggregate combined verified views & earnings per campaign across all submitted clips
+  const campaignTotals = Array.from(
+    rewards
+      .filter((r) => r.status !== "CANCELLED" && r.campaign)
+      .reduce((map, r) => {
+        const key = r.campaign!.id;
+        const existing = map.get(key) ?? {
+          campaignId: key,
+          title: r.campaign!.title,
+          platform: r.campaign!.socialPlatform || "Instagram",
+          clipsCount: 0,
+          totalVerifiedViews: 0,
+          totalNetPaise: 0,
+        };
+        existing.clipsCount += 1;
+        existing.totalVerifiedViews += r.verifiedViews || r.publishedPost?.verifiedViews || 0;
+        existing.totalNetPaise += r.netAmount || 0;
+        map.set(key, existing);
+        return map;
+      }, new Map<string, { campaignId: string; title: string; platform: string; clipsCount: number; totalVerifiedViews: number; totalNetPaise: number }>())
+      .values()
+  );
 
   const statusBadge = (status: RewardItem["status"]) => {
     if (status === "CREDITED") {
@@ -204,7 +221,7 @@ export default function EditorEarningsPage() {
                 </span>
               </div>
               <p className="mt-3 text-3xl font-black tracking-[-0.03em] text-neutral-900">
-                ₹{totalEarnedMajor.toLocaleString("en-IN")}
+                {formatInrFromPaise(totalEarnedPaise)}
               </p>
               <p className="mt-1 text-xs font-medium text-neutral-400">
                 Approved + paid verified clip earnings
@@ -219,10 +236,10 @@ export default function EditorEarningsPage() {
                 </span>
               </div>
               <p className="mt-3 text-3xl font-black tracking-[-0.03em] text-blue-700">
-                ₹{awaitingUpiMajor.toLocaleString("en-IN")}
+                {formatInrFromPaise(awaitingUpiPaise)}
               </p>
               <p className="mt-1 text-xs font-medium text-neutral-400">
-                {awaitingUpiRewards.length} approved · ₹{pendingReviewMajor.toLocaleString("en-IN")} pending brand check
+                {awaitingUpiRewards.length} approved · {formatInrFromPaise(pendingReviewPaise)} pending brand check
               </p>
             </div>
 
@@ -234,13 +251,60 @@ export default function EditorEarningsPage() {
                 </span>
               </div>
               <p className="mt-3 text-3xl font-black tracking-[-0.03em] text-emerald-600">
-                ₹{paidViaUpiMajor.toLocaleString("en-IN")}
+                {formatInrFromPaise(paidViaUpiPaise)}
               </p>
               <p className="mt-1 text-xs font-medium text-neutral-400">
                 {paidRewards.length} payout{paidRewards.length === 1 ? "" : "s"} settled manually
               </p>
             </div>
           </div>
+
+          {/* Combined All-Clips Campaign Summary */}
+          {campaignTotals.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-black text-neutral-900">
+                  Combined Views &amp; Earnings by Campaign (All Clips)
+                </h2>
+                <span className="text-xs font-semibold text-neutral-400">
+                  Calculated across all verified clips per campaign
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {campaignTotals.map((ct) => (
+                  <div
+                    key={ct.campaignId}
+                    className="rounded-2xl border border-navy/10 bg-white p-4 shadow-sm space-y-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm font-black text-neutral-900 line-clamp-1">{ct.title}</p>
+                      <span className="rounded-full bg-navy/10 px-2 py-0.5 text-[10px] font-bold text-navy shrink-0">
+                        {ct.clipsCount} clip{ct.clipsCount === 1 ? "" : "s"}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between pt-1 text-xs border-t border-navy/5">
+                      <div>
+                        <span className="block text-[10px] font-bold uppercase text-neutral-400">
+                          Combined Views
+                        </span>
+                        <span className="font-black text-navy">
+                          {ct.totalVerifiedViews.toLocaleString("en-IN")} views
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <span className="block text-[10px] font-bold uppercase text-neutral-400">
+                          Total Earned
+                        </span>
+                        <span className="font-black text-emerald-600">
+                          {formatInrFromPaise(ct.totalNetPaise)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Filter Tabs */}
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -308,7 +372,7 @@ export default function EditorEarningsPage() {
                           {(r.verifiedViews || 0).toLocaleString("en-IN")} views
                         </td>
                         <td className="p-4 font-black text-emerald-700 text-sm">
-                          ₹{Math.round(r.netAmount / 100).toLocaleString("en-IN")}
+                          {formatInrFromPaise(r.netAmount)}
                         </td>
                         <td className="p-4">{statusBadge(r.status)}</td>
                         <td className="p-4 text-neutral-500">

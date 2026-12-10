@@ -121,3 +121,11 @@ export async function authApi<T>(path: string, body: object): Promise<T> {
     body: JSON.stringify(body),
   });
 }
+
+export function formatInrFromPaise(paise: number): string {
+  const rupees = (paise || 0) / 100;
+  return `₹${rupees.toLocaleString("en-IN", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  })}`;
+}

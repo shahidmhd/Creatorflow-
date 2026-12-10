@@ -1,4 +1,4 @@
-import { SubmissionStatus, ApplicationStatus } from "@prisma/client";
+import { SubmissionStatus, ApplicationStatus, CampaignStatus } from "@prisma/client";
 import { prisma } from "../repositories/prisma";
 import { NotFoundError, ForbiddenError, ConflictError } from "../errors";
 import { auditLogService } from "./audit-log.service";
@@ -13,8 +13,12 @@ const ALLOWED_TRANSITIONS: Record<SubmissionStatus, SubmissionStatus[]> = {
 };
 
 export const submissionService = {
-  async create(editorId: string, campaignId: string, data: { contentUrl: string; caption?: string; notes?: string }) {
-    // Must have an approved application
+  async create(
+    editorId: string,
+    campaignId: string,
+    data: { submissionId?: string; contentUrl: string; caption?: string; notes?: string }
+  ) {
+    // Must have an approved application (editor slot)
     const application = await prisma.campaignApplication.findUnique({
       where: { campaignId_editorId: { campaignId, editorId } },
     });
@@ -24,32 +28,65 @@ export const submissionService = {
 
     const campaign = await prisma.campaign.findUnique({ where: { id: campaignId } });
     if (!campaign) throw new NotFoundError("Campaign");
-
-    // Check if active submission already exists for this campaign and editor
-    const existingSubmission = await prisma.contentSubmission.findFirst({
-      where: { campaignId, editorId },
-    });
-
-    if (existingSubmission) {
-      if (existingSubmission.status === SubmissionStatus.CHANGES_REQUESTED || existingSubmission.status === SubmissionStatus.DRAFT) {
-        // Legitimate revision update
-        const updated = await prisma.contentSubmission.update({
-          where: { id: existingSubmission.id },
-          data: {
-            ...data,
-            status: SubmissionStatus.SUBMITTED,
-            submittedAt: new Date(),
-          },
-        });
-        await auditLogService.log(editorId, "SUBMISSION_RESUBMITTED", "ContentSubmission", updated.id, null, { campaignId });
-        return updated;
-      }
-      throw new ConflictError("An active submission already exists for this campaign", "SUBMISSION_ALREADY_EXISTS");
+    if (campaign.status === CampaignStatus.COMPLETED || campaign.status === CampaignStatus.CANCELLED) {
+      throw new ConflictError("This campaign is no longer accepting clip submissions");
     }
 
+    const { submissionId, ...contentData } = data;
+
+    // Targeted revision of an existing draft / changes-requested clip
+    if (submissionId) {
+      const existingSubmission = await prisma.contentSubmission.findUnique({
+        where: { id: submissionId },
+      });
+      if (!existingSubmission) throw new NotFoundError("Submission");
+      if (existingSubmission.editorId !== editorId || existingSubmission.campaignId !== campaignId) {
+        throw new ForbiddenError("You do not own this submission for this campaign");
+      }
+      if (
+        existingSubmission.status !== SubmissionStatus.CHANGES_REQUESTED &&
+        existingSubmission.status !== SubmissionStatus.DRAFT
+      ) {
+        throw new ConflictError(
+          "Only draft or changes-requested submissions can be revised",
+          "SUBMISSION_NOT_REVISABLE"
+        );
+      }
+
+      const updated = await prisma.contentSubmission.update({
+        where: { id: existingSubmission.id },
+        data: {
+          ...contentData,
+          status: SubmissionStatus.SUBMITTED,
+          submittedAt: new Date(),
+        },
+      });
+      await notificationService.create(
+        campaign.creatorId,
+        "SUBMISSION_SUBMITTED",
+        "Revised Clip Submitted",
+        `An editor resubmitted a revised clip for "${campaign.title}".`
+      );
+      await auditLogService.log(editorId, "SUBMISSION_RESUBMITTED", "ContentSubmission", updated.id, null, { campaignId });
+      return updated;
+    }
+
+    // Multiple clips allowed per approved editor slot: create a fresh ContentSubmission row
     const submission = await prisma.contentSubmission.create({
-      data: { ...data, campaignId, editorId, status: SubmissionStatus.SUBMITTED, submittedAt: new Date() },
+      data: {
+        ...contentData,
+        campaignId,
+        editorId,
+        status: SubmissionStatus.SUBMITTED,
+        submittedAt: new Date(),
+      },
     });
+    await notificationService.create(
+      campaign.creatorId,
+      "SUBMISSION_SUBMITTED",
+      "New Clip Submitted",
+      `An editor submitted a new clip for "${campaign.title}".`
+    );
     await auditLogService.log(editorId, "SUBMISSION_CREATED", "ContentSubmission", submission.id, null, { campaignId });
     return submission;
   },
@@ -95,9 +132,13 @@ export const submissionService = {
           select: {
             id: true,
             title: true,
+            status: true,
+            thumbnail: true,
+            deadline: true,
             rewardAmount: true,
             campaignFund: true,
             editorRewardPool: true,
+            editorSlots: true,
             maximumEditorEarning: true,
             earningPer1000Views: true,
             socialPlatform: true,

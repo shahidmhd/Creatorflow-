@@ -33,6 +33,7 @@ export default function NewCampaignPage() {
     description: "",
     thumbnail: "",
     category: "Tech",
+    campaignType: "CLIPPING" as "CLIPPING" | "UGC",
     socialPlatform: "Instagram", // Strictly Instagram or YouTube
     videoUrl: "",
     campaignFundMajor: 5000, // ₹5,000 INR default
@@ -154,6 +155,7 @@ export default function NewCampaignPage() {
         description: form.description.trim(),
         thumbnail: form.thumbnail || undefined,
         category: form.category,
+        campaignType: form.campaignType,
         socialPlatform: form.socialPlatform,
         videoUrl: form.videoUrl.trim() || undefined,
 
@@ -278,6 +280,42 @@ export default function NewCampaignPage() {
             )}
           </div>
 
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-2">
+              Campaign Type *
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setForm({ ...form, campaignType: "CLIPPING" })}
+                className={`rounded-xl border p-3.5 text-left transition ${
+                  form.campaignType === "CLIPPING"
+                    ? "border-navy bg-navy-soft/60 ring-1 ring-navy"
+                    : "border-navy/10 bg-surface hover:border-navy/30"
+                }`}
+              >
+                <p className="text-xs font-black text-neutral-900">Clipping Campaign</p>
+                <p className="text-[11px] text-neutral-500 mt-0.5">
+                  Editors download your long-form video and cut short clips from it.
+                </p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setForm({ ...form, campaignType: "UGC" })}
+                className={`rounded-xl border p-3.5 text-left transition ${
+                  form.campaignType === "UGC"
+                    ? "border-navy bg-navy-soft/60 ring-1 ring-navy"
+                    : "border-navy/10 bg-surface hover:border-navy/30"
+                }`}
+              >
+                <p className="text-xs font-black text-neutral-900">Creator · UGC Campaign</p>
+                <p className="text-[11px] text-neutral-500 mt-0.5">
+                  Creators &amp; influencers shoot their own reels about your product or service.
+                </p>
+              </button>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-1">
@@ -389,7 +427,9 @@ export default function NewCampaignPage() {
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-1">
-              Raw Footage / Asset Pack Link (Google Drive / Dropbox / Frame.io)
+              {form.campaignType === "UGC"
+                ? "Product Asset / Reference Brief Link (Optional)"
+                : "Raw Footage / Asset Pack Link (Google Drive / Dropbox / Frame.io)"}
             </label>
             <div className="flex items-center gap-2 rounded-xl border border-navy/10 bg-surface px-3 py-2.5">
               <Video size={16} className="text-navy shrink-0" />

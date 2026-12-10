@@ -44,7 +44,7 @@ export function HeroSectionExact() {
 
               a{" "}
 
-              <span className="inline-block bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text pb-1 px-1.5 font-black italic text-transparent">
+              <span className="inline-block bg-gradient-to-r from-[#2b4c9b] via-[#476ec7] to-[#749bf2] dark:from-[#6d94f0] dark:to-[#9cbaff] bg-clip-text pb-1 px-1.5 font-black italic text-transparent">
                 second life
               </span>
 
@@ -74,7 +74,7 @@ export function HeroSectionExact() {
                 id="hero-start-editing"
                 className="relative z-50 inline-flex touch-manipulation items-center gap-2 rounded-full border border-neutral-300 bg-white px-7 py-3.5 text-sm font-bold text-neutral-900 shadow-xs transition-all hover:bg-neutral-50 active:scale-[0.98] dark:border-white/15 dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
               >
-                <span>Start Editing</span>
+                <span>Start Earning</span>
               </Link>
 
             </div>

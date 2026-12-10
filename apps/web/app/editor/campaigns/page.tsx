@@ -20,6 +20,8 @@ import {
   Layers,
   Video,
   ExternalLink,
+  Scissors,
+  CircleDot,
 } from "lucide-react";
 import { api, formatInrFromPaise } from "@/app/api";
 import { CampaignCard, CampaignCardData } from "@/app/components";
@@ -28,6 +30,7 @@ export default function EditorBrowseCampaignsPage() {
   const [campaigns, setCampaigns] = useState<CampaignCardData[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedType, setSelectedType] = useState<"ALL" | "CLIPPING" | "UGC">("ALL");
   const [selectedPlatform, setSelectedPlatform] = useState<string>("ALL");
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
 
@@ -66,18 +69,25 @@ export default function EditorBrowseCampaignsPage() {
         selectedPlatform === "ALL" ||
         c.socialPlatform.toLowerCase() === selectedPlatform.toLowerCase();
 
+      const matchesType =
+        selectedType === "ALL" ||
+        (selectedType === "UGC"
+          ? c.campaignType === "UGC"
+          : (c.campaignType || "CLIPPING") !== "UGC");
+
       const matchesCategory =
         selectedCategory === "ALL" ||
         c.category.toLowerCase() === selectedCategory.toLowerCase();
 
-      return matchesSearch && matchesPlatform && matchesCategory;
+      return matchesSearch && matchesType && matchesPlatform && matchesCategory;
     });
-  }, [campaigns, searchQuery, selectedPlatform, selectedCategory]);
+  }, [campaigns, searchQuery, selectedType, selectedPlatform, selectedCategory]);
 
   const featured = campaigns.length > 0 ? campaigns[0] : null;
 
   const resetFilters = () => {
     setSearchQuery("");
+    setSelectedType("ALL");
     setSelectedPlatform("ALL");
     setSelectedCategory("ALL");
   };
@@ -96,6 +106,20 @@ export default function EditorBrowseCampaignsPage() {
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 backdrop-blur-md border border-white/10">
                   <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
                   Featured Opportunity
+                </span>
+
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 backdrop-blur-md border border-white/10">
+                  {featured.campaignType === "UGC" ? (
+                    <>
+                      <CircleDot size={12} className="text-sky-300" />
+                      <span>Creator · UGC</span>
+                    </>
+                  ) : (
+                    <>
+                      <Scissors size={12} className="text-sky-300" />
+                      <span>Clipping</span>
+                    </>
+                  )}
                 </span>
 
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 backdrop-blur-md border border-white/10 text-white/90">
@@ -146,7 +170,7 @@ export default function EditorBrowseCampaignsPage() {
                 <div className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 backdrop-blur-md border border-white/10">
                   <TrendingUp size={13} className="text-emerald-400" />
                   <span className="font-bold text-white">
-                    Max Payout: {formatInrFromPaise(featured.maximumEditorEarning || 0)}
+                    Max you can earn: {formatInrFromPaise(featured.maximumEditorEarning || 0)}
                   </span>
                 </div>
 
@@ -214,7 +238,7 @@ export default function EditorBrowseCampaignsPage() {
               Discover Campaigns
             </h1>
             <p className="text-xs text-neutral-400 mt-0.5">
-              Slot-based brand briefs with verified view tracking and manual UPI payouts.
+              Clip a long video, or make your own reel about a brand. Earn on every verified view.
             </p>
           </div>
 
@@ -254,11 +278,48 @@ export default function EditorBrowseCampaignsPage() {
         </div>
 
         {/* ══════════════════════════════════════════════════
-            FILTER TOOLBAR: PLATFORMS + CATEGORIES
+            FILTER TOOLBAR: TYPE + PLATFORMS + CATEGORIES
         ══════════════════════════════════════════════════ */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-2xl border border-navy/10 bg-white p-3 shadow-xs">
-          {/* Platform Filters with Real Lucide Icons */}
+          {/* Type & Platform Filters with Real Lucide Icons */}
           <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              onClick={() => setSelectedType("ALL")}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                selectedType === "ALL"
+                  ? "bg-navy text-white shadow-xs"
+                  : "bg-surface text-neutral-600 hover:bg-neutral-100"
+              }`}
+            >
+              <span>All Types ({campaigns.length})</span>
+            </button>
+
+            <button
+              onClick={() => setSelectedType("CLIPPING")}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                selectedType === "CLIPPING"
+                  ? "bg-[#2b52b8] text-white shadow-xs"
+                  : "bg-surface text-neutral-600 hover:bg-neutral-100"
+              }`}
+            >
+              <Scissors size={12} />
+              <span>Clipping ({campaigns.filter((c) => (c.campaignType || "CLIPPING") !== "UGC").length})</span>
+            </button>
+
+            <button
+              onClick={() => setSelectedType("UGC")}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                selectedType === "UGC"
+                  ? "bg-[#dbe4ff] text-[#1e3a8a] shadow-xs border border-[#1e3a8a]/20"
+                  : "bg-surface text-neutral-600 hover:bg-neutral-100"
+              }`}
+            >
+              <CircleDot size={12} />
+              <span>Creator · UGC ({campaigns.filter((c) => c.campaignType === "UGC").length})</span>
+            </button>
+
+            <span className="h-4 w-px bg-navy/10 mx-1 hidden sm:inline-block" />
+
             <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 mr-1.5 flex items-center gap-1">
               <SlidersHorizontal size={12} /> Platform:
             </span>
@@ -345,11 +406,11 @@ export default function EditorBrowseCampaignsPage() {
           </div>
           <h3 className="text-base font-black text-neutral-900">No campaigns found</h3>
           <p className="text-xs text-neutral-400 max-w-sm mx-auto">
-            {searchQuery || selectedPlatform !== "ALL" || selectedCategory !== "ALL"
+            {searchQuery || selectedType !== "ALL" || selectedPlatform !== "ALL" || selectedCategory !== "ALL"
               ? "No active briefs match your current filter criteria. Try adjusting or clearing your filters."
               : "No active campaigns currently open. Check back soon for new briefs!"}
           </p>
-          {(searchQuery || selectedPlatform !== "ALL" || selectedCategory !== "ALL") && (
+          {(searchQuery || selectedType !== "ALL" || selectedPlatform !== "ALL" || selectedCategory !== "ALL") && (
             <button
               onClick={resetFilters}
               className="inline-flex items-center gap-1.5 rounded-full bg-navy px-4 py-2 text-xs font-bold text-white hover:bg-navy/90 transition"

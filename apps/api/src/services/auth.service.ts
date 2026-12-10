@@ -1,6 +1,6 @@
 import { prisma } from "../repositories/prisma";
 import { NotFoundError, ConflictError, ForbiddenError } from "../errors";
-import { BrandRequestStatus, Role } from "@prisma/client";
+import { BrandRequestStatus, EarnerType, Role } from "@prisma/client";
 import { auditLogService } from "./audit-log.service";
 
 export const authService = {
@@ -11,7 +11,15 @@ export const authService = {
     username: string,
     role: Role,
     password?: string,
-    extras?: { phoneNumber?: string; upiId?: string }
+    extras?: {
+      phoneNumber?: string;
+      upiId?: string;
+      earnerType?: "EDITOR" | "UGC_CREATOR";
+      editingSoftware?: string[];
+      followerTier?: string;
+      followerCount?: number | null;
+      socialHandle?: string;
+    }
   ) {
     const normalizedEmail = email.trim().toLowerCase();
     const existing = await prisma.user.findUnique({ where: { supabaseId } });
@@ -79,10 +87,39 @@ export const authService = {
           },
         });
       } else if (role === Role.EDITOR) {
+        const cleanSoftware = (extras?.editingSoftware ?? [])
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const earnerType =
+          extras?.earnerType === "UGC_CREATOR" ? EarnerType.UGC_CREATOR : EarnerType.EDITOR;
+        const cleanHandle = extras?.socialHandle?.trim();
+        const derivedFollowerTier =
+          extras?.followerTier?.trim() ||
+          (typeof extras?.followerCount === "number"
+            ? extras.followerCount >= 1000
+              ? "ABOVE_1000"
+              : "BELOW_1000"
+            : undefined);
+        const socialLinks = cleanHandle
+          ? {
+              primary: cleanHandle,
+              ...(cleanHandle.toLowerCase().includes("youtube") || cleanHandle.toLowerCase().includes("youtu.be")
+                ? { youtube: cleanHandle }
+                : cleanHandle.toLowerCase().includes("tiktok")
+                ? { tiktok: cleanHandle }
+                : { instagram: cleanHandle }),
+            }
+          : undefined;
+
         await tx.editorProfile.create({
           data: {
             userId: newUser.id,
+            earnerType,
             ...(cleanUpi ? { upiId: cleanUpi } : {}),
+            ...(cleanSoftware.length ? { editingSoftware: cleanSoftware, skills: cleanSoftware } : {}),
+            ...(derivedFollowerTier ? { followerTier: derivedFollowerTier } : {}),
+            ...(typeof extras?.followerCount === "number" ? { followerCount: extras.followerCount } : {}),
+            ...(socialLinks ? { socialLinks } : {}),
           },
         });
       }
@@ -167,26 +204,47 @@ export const authService = {
 
   async updateEditorProfile(
     userId: string,
-    data: { bio?: string; upiId?: string; phoneNumber?: string; skills?: string[]; portfolio?: object; socialLinks?: object }
+    data: {
+      bio?: string;
+      upiId?: string;
+      phoneNumber?: string;
+      earnerType?: "EDITOR" | "UGC_CREATOR";
+      editingSoftware?: string[];
+      followerTier?: string;
+      followerCount?: number | null;
+      skills?: string[];
+      portfolio?: object;
+      socialLinks?: object;
+    }
   ) {
-    const { phoneNumber, upiId, ...rest } = data;
+    const { phoneNumber, upiId, earnerType, editingSoftware, followerTier, followerCount, ...rest } = data;
     if (phoneNumber !== undefined) {
       await prisma.user.update({
         where: { id: userId },
         data: { phoneNumber: phoneNumber.trim() || null },
       });
     }
+    const cleanSoftware =
+      editingSoftware !== undefined
+        ? editingSoftware.map((s) => s.trim()).filter(Boolean)
+        : undefined;
+    const profilePayload = {
+      ...rest,
+      ...(upiId !== undefined ? { upiId: upiId.trim() || null } : {}),
+      ...(earnerType !== undefined
+        ? { earnerType: earnerType === "UGC_CREATOR" ? EarnerType.UGC_CREATOR : EarnerType.EDITOR }
+        : {}),
+      ...(cleanSoftware !== undefined ? { editingSoftware: cleanSoftware } : {}),
+      ...(followerTier !== undefined ? { followerTier: followerTier.trim() || null } : {}),
+      ...(followerCount !== undefined ? { followerCount } : {}),
+    };
     const profile = await prisma.editorProfile.upsert({
       where: { userId },
       create: {
         userId,
-        ...rest,
-        ...(upiId !== undefined ? { upiId: upiId.trim() || null } : {}),
+        ...profilePayload,
       },
-      update: {
-        ...rest,
-        ...(upiId !== undefined ? { upiId: upiId.trim() || null } : {}),
-      },
+      update: profilePayload,
     });
     return profile;
   },

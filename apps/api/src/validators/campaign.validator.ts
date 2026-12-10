@@ -1,12 +1,14 @@
 import { z } from "zod";
 
 export const PLATFORMS = ["Instagram", "YouTube"] as const;
+export const CAMPAIGN_TYPES = ["CLIPPING", "UGC"] as const;
 export const CATEGORIES = ["Fashion", "Beauty", "Tech", "Gaming", "Food", "Travel", "Fitness", "Education", "Entertainment", "Other"] as const;
 
 export const createCampaignBaseSchema = z.object({
   title: z.string().min(3).max(200),
   description: z.string().min(10).max(5000),
   category: z.enum(CATEGORIES),
+  campaignType: z.enum(CAMPAIGN_TYPES).default("CLIPPING"),
   socialPlatform: z.enum(PLATFORMS, {
     errorMap: () => ({ message: "Social platform must be either Instagram or YouTube" }),
   }),
@@ -48,6 +50,7 @@ export const campaignIdSchema = z.object({ id: z.string().uuid() });
 export const campaignQuerySchema = z.object({
   status: z.enum(["DRAFT", "PUBLISHED", "PAUSED", "COMPLETED", "CANCELLED"]).optional(),
   socialPlatform: z.enum(PLATFORMS).optional(),
+  campaignType: z.enum(CAMPAIGN_TYPES).optional(),
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().positive().max(100).default(20),
 });

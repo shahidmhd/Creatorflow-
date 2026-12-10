@@ -11,23 +11,27 @@ interface FaqItem {
 const faqs: FaqItem[] = [
   {
     q: "1. What is Reviral?",
-    a: "Reviral is a performance-based content distribution marketplace. Brands, film/music creators, and youtube creators share official content, and editors and clipping pages turn it into short clips that reach new audiences. Everyone is rewarded for real results.",
+    a: "Reviral is a performance-based content marketplace. Podcasters, film and music producers share official videos for editors to clip, and brands brief creators and influencers to make reels about their products. Everyone is paid for real, verified views.",
   },
   {
     q: "2. Who can join Reviral, and is it free?",
-    a: "Video editors, clipping pages and micro-influencers can join, starting in Kerala. It is free for editors and clipping pages, and nothing is deducted from what they earn. To get started, join our WhatsApp community through the link on our Instagram page, where we announce new campaigns.",
+    a: "Brands and content owners book an intro call to get access. Editors and creators can join for free. Nothing is deducted from what editors or creators earn.",
   },
   {
-    q: "3. How does Reviral charge brands?",
-    a: "Reviral charges a 15% platform fee on each campaign. Brands set their own campaign budget and approve content before it goes live, and spend never goes beyond the budget they set.",
+    q: "3. What is the difference between a clipping and a creator campaign?",
+    a: "In a clipping campaign, you download the owner's long video and cut short clips from it. In a creator campaign, you shoot your own reel about a brand's product or service, in your own style. Each campaign card shows which type it is.",
   },
   {
-    q: "4. How do brands launch and fund a campaign?",
-    a: "Share what you want promoted, the official material to clip and your budget. Once the campaign is funded, it goes live to our community of editors and clipping pages. You can follow how it is performing along the way.",
+    q: "4. How does Reviral charge brands?",
+    a: "Brands set a campaign budget and pay a 15% platform fee on each campaign.",
   },
   {
-    q: "5. How do editors get paid?",
-    a: "Editors earn based on the verified views their clips deliver. Views are checked before anything is paid, and earnings are credited weekly.",
+    q: "5. How do brands launch and fund a campaign?",
+    a: "After the intro call, brands create a campaign, choose clipping or creator, set the budget, rate and slots, and fund it.",
+  },
+  {
+    q: "6. How do editors and creators get paid?",
+    a: "Both earn per 1,000 verified views, up to the maximum shown on the campaign. Earnings are settled via UPI after views are verified.",
   },
 ];
 

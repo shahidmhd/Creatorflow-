@@ -6,7 +6,7 @@ import { campaignService } from "../services/campaign.service";
 import { createCampaignSchema, updateCampaignSchema, campaignQuerySchema, campaignIdSchema } from "../validators/campaign.validator";
 import { success, created, noContent, paginated } from "../utils/response";
 import { AuthRequest } from "../types";
-import { CampaignStatus } from "@prisma/client";
+import { CampaignStatus, CampaignType } from "@prisma/client";
 import { z } from "zod";
 
 export const campaignRoutes = Router();
@@ -14,13 +14,20 @@ export const campaignRoutes = Router();
 /** GET /api/v1/campaigns — public (published) or creator's own */
 campaignRoutes.get("/", validate(campaignQuerySchema, "query"), async (req, res, next) => {
   try {
-    const query = req.query as unknown as { status?: CampaignStatus; page?: string; limit?: string; socialPlatform?: string };
+    const query = req.query as unknown as {
+      status?: CampaignStatus;
+      page?: string;
+      limit?: string;
+      socialPlatform?: string;
+      campaignType?: CampaignType;
+    };
     const effectiveStatus = query.status ?? CampaignStatus.PUBLISHED;
     const pageNum = Number(query.page ?? 1);
     const limitNum = Number(query.limit ?? 20);
     const result = await campaignService.findAll({
       status: effectiveStatus,
       socialPlatform: query.socialPlatform,
+      campaignType: query.campaignType,
       page: pageNum,
       limit: limitNum,
     });

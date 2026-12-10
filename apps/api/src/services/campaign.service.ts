@@ -1,4 +1,4 @@
-import { CampaignStatus, ApplicationStatus, SubmissionStatus } from "@prisma/client";
+import { CampaignStatus, CampaignType, ApplicationStatus, SubmissionStatus } from "@prisma/client";
 import { prisma } from "../repositories/prisma";
 import { NotFoundError, ForbiddenError, ConflictError } from "../errors";
 import { auditLogService } from "./audit-log.service";
@@ -18,6 +18,7 @@ export const campaignService = {
     title: string;
     description: string;
     category: string;
+    campaignType?: CampaignType | "CLIPPING" | "UGC";
     socialPlatform: "Instagram" | "YouTube" | string;
     campaignFund?: number;
     rewardAmount?: number;
@@ -65,6 +66,7 @@ export const campaignService = {
         title: data.title,
         description: data.description,
         category: data.category,
+        campaignType: (data.campaignType as CampaignType) ?? CampaignType.CLIPPING,
         socialPlatform: data.socialPlatform,
         videoUrl: data.videoUrl,
         currency: data.currency ?? "INR",
@@ -106,14 +108,16 @@ export const campaignService = {
   async findAll(filters: {
     status?: CampaignStatus;
     socialPlatform?: string;
+    campaignType?: CampaignType;
     creatorId?: string;
     page?: number;
     limit?: number;
   }) {
-    const { status, socialPlatform, creatorId, page = 1, limit = 20 } = filters;
+    const { status, socialPlatform, campaignType, creatorId, page = 1, limit = 20 } = filters;
     const where = {
       ...(status && { status }),
       ...(socialPlatform && { socialPlatform }),
+      ...(campaignType && { campaignType }),
       ...(creatorId && { creatorId }),
     };
 
@@ -211,6 +215,7 @@ export const campaignService = {
     description: string;
     thumbnail: string;
     category: string;
+    campaignType: CampaignType;
     socialPlatform: string;
     deadline: Date;
     contentRequirements: string;

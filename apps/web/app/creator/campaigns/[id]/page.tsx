@@ -36,6 +36,7 @@ interface CreatorCampaign {
   title: string;
   status: string;
   socialPlatform: string;
+  campaignType?: "CLIPPING" | "UGC" | string;
   category: string;
   campaignFund?: number;
   campaignFundRemaining?: number;
@@ -74,6 +75,18 @@ interface ApplicationItem {
     name: string;
     username: string;
     avatarUrl?: string;
+    editorProfile?: {
+      earnerType?: "EDITOR" | "UGC_CREATOR";
+      editingSoftware?: string[];
+      followerTier?: string | null;
+      followerCount?: number | null;
+      socialLinks?: {
+        primary?: string;
+        instagram?: string;
+        youtube?: string;
+        tiktok?: string;
+      } | null;
+    } | null;
   };
 }
 
@@ -161,6 +174,7 @@ export default function CreatorCampaignDetailPage() {
     title: "",
     description: "",
     category: "Tech",
+    campaignType: "CLIPPING" as "CLIPPING" | "UGC",
     socialPlatform: "Instagram",
     videoUrl: "",
     deadline: "",
@@ -195,6 +209,7 @@ export default function CreatorCampaignDetailPage() {
           title: campRes.title || "",
           description: campRes.description || "",
           category: campRes.category || "Tech",
+          campaignType: campRes.campaignType === "UGC" ? "UGC" : "CLIPPING",
           socialPlatform: campRes.socialPlatform || "Instagram",
           videoUrl: campRes.videoUrl || "",
           deadline: formattedDate,
@@ -329,6 +344,7 @@ export default function CreatorCampaignDetailPage() {
         title: editForm.title.trim(),
         description: editForm.description.trim(),
         category: editForm.category,
+        campaignType: editForm.campaignType,
         socialPlatform: editForm.socialPlatform,
         videoUrl: editForm.videoUrl.trim() || undefined,
         deadline: new Date(editForm.deadline).toISOString(),
@@ -609,6 +625,15 @@ export default function CreatorCampaignDetailPage() {
             <div className="flex items-center gap-3 flex-wrap">
               <h1 className="text-2xl font-black text-neutral-900 truncate">{campaign.title}</h1>
               <StatusBadge status={campaign.status} />
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${
+                  campaign.campaignType === "UGC"
+                    ? "bg-[#dbe4ff] text-[#1e3a8a]"
+                    : "bg-[#2b52b8] text-white"
+                }`}
+              >
+                {campaign.campaignType === "UGC" ? "Creator · UGC" : "Clipping"}
+              </span>
             </div>
             <p className="text-xs text-neutral-400 mt-1 flex items-center gap-2 flex-wrap">
               <span className="font-bold text-neutral-600">{campaign.socialPlatform}</span>
@@ -848,11 +873,50 @@ export default function CreatorCampaignDetailPage() {
                 className="rounded-2xl border border-navy/10 bg-white p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
               >
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold text-sm text-neutral-900">{app.editor.name}</span>
                     <span className="text-xs text-neutral-400">@{app.editor.username}</span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        app.editor.editorProfile?.earnerType === "UGC_CREATOR"
+                          ? "bg-[#dbe4ff] text-[#1e3a8a]"
+                          : "bg-navy-soft text-navy"
+                      }`}
+                    >
+                      {app.editor.editorProfile?.earnerType === "UGC_CREATOR" ? "Creator · UGC" : "Editor"}
+                    </span>
                     <StatusBadge status={app.status} />
                   </div>
+                  {app.editor.editorProfile && (
+                    <p className="text-[11px] font-semibold text-neutral-500 mt-1">
+                      {app.editor.editorProfile.earnerType === "UGC_CREATOR" ? (
+                        <>
+                          {typeof app.editor.editorProfile.followerCount === "number"
+                            ? `Followers: ${app.editor.editorProfile.followerCount.toLocaleString("en-IN")}`
+                            : app.editor.editorProfile.followerTier
+                            ? `Followers: ${app.editor.editorProfile.followerTier === "BELOW_1000" ? "Below 1,000" : "1,000+"}`
+                            : null}
+                          {(app.editor.editorProfile.socialLinks?.primary ||
+                            app.editor.editorProfile.socialLinks?.instagram ||
+                            app.editor.editorProfile.socialLinks?.youtube ||
+                            app.editor.editorProfile.socialLinks?.tiktok) && (
+                            <>
+                              {" "}
+                              • Handle:{" "}
+                              <span className="text-navy font-bold">
+                                {app.editor.editorProfile.socialLinks.primary ||
+                                  app.editor.editorProfile.socialLinks.instagram ||
+                                  app.editor.editorProfile.socialLinks.youtube ||
+                                  app.editor.editorProfile.socialLinks.tiktok}
+                              </span>
+                            </>
+                          )}
+                        </>
+                      ) : app.editor.editorProfile.editingSoftware?.length ? (
+                        <>Software: {app.editor.editorProfile.editingSoftware.join(", ")}</>
+                      ) : null}
+                    </p>
+                  )}
                   {app.message && (
                     <p className="text-xs text-neutral-600 mt-1 italic">&ldquo;{app.message}&rdquo;</p>
                   )}
@@ -1397,6 +1461,20 @@ export default function CreatorCampaignDetailPage() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-1">
+                    Campaign Type *
+                  </label>
+                  <select
+                    value={editForm.campaignType}
+                    onChange={(e) => setEditForm({ ...editForm, campaignType: e.target.value as "CLIPPING" | "UGC" })}
+                    className="w-full rounded-xl border border-navy/15 bg-surface px-3 py-2.5 text-xs font-bold text-neutral-800 outline-none focus:border-navy"
+                  >
+                    <option value="CLIPPING">Clipping Campaign</option>
+                    <option value="UGC">Creator · UGC Campaign</option>
+                  </select>
+                </div>
+
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-1">
                     Category *

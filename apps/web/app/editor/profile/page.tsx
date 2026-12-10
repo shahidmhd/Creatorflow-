@@ -1,12 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Link as LinkIcon, Phone, IndianRupee, Trash2 } from "lucide-react";
+import { Check, Link as LinkIcon, Phone, IndianRupee, Trash2, Scissors, CircleDot, AlertCircle } from "lucide-react";
 import { api, getAuthSession } from "@/app/api";
+
+const SOFTWARE_PRESETS = ["VN", "CapCut", "Premiere Pro", "After Effects", "DaVinci Resolve", "Alight Motion", "InShot"];
 
 export default function EditorProfilePage() {
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const [earnerType, setEarnerType] = useState<"EDITOR" | "UGC_CREATOR">("EDITOR");
+  const [editingSoftware, setEditingSoftware] = useState<string[]>(["CapCut"]);
+  const [newSoftware, setNewSoftware] = useState("");
+  const [followerCount, setFollowerCount] = useState("");
 
   const [skills, setSkills] = useState<string[]>([
     "Fast Paced Reels",
@@ -38,6 +46,10 @@ export default function EditorProfilePage() {
       email: string;
       phoneNumber?: string | null;
       editorProfile?: {
+        earnerType?: "EDITOR" | "UGC_CREATOR";
+        editingSoftware?: string[];
+        followerTier?: string | null;
+        followerCount?: number | null;
         bio?: string;
         upiId?: string | null;
         skills?: string[];
@@ -49,6 +61,15 @@ export default function EditorProfilePage() {
         if (data) {
           const links = data.editorProfile?.socialLinks || {};
           const portfolio = data.editorProfile?.portfolio || {};
+          if (data.editorProfile?.earnerType === "UGC_CREATOR") {
+            setEarnerType("UGC_CREATOR");
+          }
+          if (data.editorProfile?.editingSoftware && data.editorProfile.editingSoftware.length > 0) {
+            setEditingSoftware(data.editorProfile.editingSoftware);
+          }
+          if (typeof data.editorProfile?.followerCount === "number") {
+            setFollowerCount(String(data.editorProfile.followerCount));
+          }
           if (data.editorProfile?.skills && data.editorProfile.skills.length > 0) {
             setSkills(data.editorProfile.skills);
           }
@@ -79,6 +100,19 @@ export default function EditorProfilePage() {
       });
   }, []);
 
+  const toggleSoftware = (tool: string) => {
+    setEditingSoftware((prev) =>
+      prev.includes(tool) ? prev.filter((item) => item !== tool) : [...prev, tool]
+    );
+  };
+
+  const handleAddSoftware = () => {
+    const clean = newSoftware.trim();
+    if (!clean || editingSoftware.includes(clean)) return;
+    setEditingSoftware([...editingSoftware, clean]);
+    setNewSoftware("");
+  };
+
   const handleAddSkill = () => {
     if (!newSkill.trim() || skills.includes(newSkill.trim())) return;
     setSkills([...skills, newSkill.trim()]);
@@ -93,21 +127,27 @@ export default function EditorProfilePage() {
     e.preventDefault();
     setLoading(true);
     setSaved(false);
+    setError("");
+
+    const parsedCount = followerCount.trim() ? Number(followerCount.trim()) : null;
 
     try {
       // 1. Update basic user info
       await api("/auth/me", {
         method: "PATCH",
         body: JSON.stringify({ name: form.name, phoneNumber: form.phoneNumber }),
-      }).catch(() => {});
+      });
 
-      // 2. Update editor-specific profile including UPI ID
+      // 2. Update editor/creator-specific profile including UPI ID, software, and follower info
       await api("/auth/profile/editor", {
         method: "PATCH",
         body: JSON.stringify({
           bio: form.bio,
           upiId: form.upiId,
           phoneNumber: form.phoneNumber,
+          earnerType,
+          editingSoftware,
+          followerCount: parsedCount !== null && !Number.isNaN(parsedCount) ? Math.max(0, Math.floor(parsedCount)) : null,
           skills,
           portfolio: { link: form.portfolioLink },
           socialLinks: {
@@ -116,10 +156,12 @@ export default function EditorProfilePage() {
             youtube: form.youtube,
           },
         }),
-      }).catch(() => {});
+      });
 
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to save profile");
     } finally {
       setLoading(false);
     }
@@ -128,11 +170,19 @@ export default function EditorProfilePage() {
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <h1 className="text-3xl font-black tracking-[-0.05em] text-neutral-900">Editor Profile</h1>
+        <h1 className="text-3xl font-black tracking-[-0.05em] text-neutral-900">
+          {earnerType === "UGC_CREATOR" ? "Creator / Influencer Profile" : "Editor Profile"}
+        </h1>
         <p className="text-sm text-neutral-500">
-          Highlight your editing specialty, portfolio links, and video capabilities.
+          Manage your creator track, editing tools or follower count, UPI payout details, and portfolio.
         </p>
       </div>
+
+      {error && (
+        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-bold text-red-700">
+          <AlertCircle size={15} className="shrink-0" /> {error}
+        </div>
+      )}
 
       <form onSubmit={handleSave} className="space-y-6">
         {/* Identity & Bio */}
@@ -218,6 +268,109 @@ export default function EditorProfilePage() {
               className="w-full rounded-xl border border-navy/10 bg-surface px-4 py-2.5 text-sm outline-none focus:border-navy"
             />
           </div>
+        </div>
+
+        {/* Creator Track: Editor vs Creator / Influencer */}
+        <div className="rounded-2xl border border-navy/10 bg-white p-6 shadow-sm space-y-4">
+          <h2 className="text-base font-black text-neutral-900">Your Earning Track</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setEarnerType("EDITOR")}
+              className={`rounded-xl border p-4 text-left transition ${
+                earnerType === "EDITOR"
+                  ? "border-navy bg-navy-soft/60 ring-1 ring-navy"
+                  : "border-navy/10 bg-surface hover:border-navy/30"
+              }`}
+            >
+              <div className="flex items-center gap-2 font-black text-sm text-neutral-900">
+                <Scissors size={15} className="text-navy" />
+                <span>Editor (Clipping)</span>
+              </div>
+              <p className="mt-1 text-xs text-neutral-500">
+                Cut clips from long videos &amp; earn per view
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setEarnerType("UGC_CREATOR")}
+              className={`rounded-xl border p-4 text-left transition ${
+                earnerType === "UGC_CREATOR"
+                  ? "border-navy bg-navy-soft/60 ring-1 ring-navy"
+                  : "border-navy/10 bg-surface hover:border-navy/30"
+              }`}
+            >
+              <div className="flex items-center gap-2 font-black text-sm text-neutral-900">
+                <CircleDot size={15} className="text-navy" />
+                <span>Creator / Influencer (UGC)</span>
+              </div>
+              <p className="mt-1 text-xs text-neutral-500">
+                UGC &amp; influencers: make reels about brands
+              </p>
+            </button>
+          </div>
+
+          {earnerType === "EDITOR" ? (
+            <div className="space-y-3 pt-2 border-t border-navy/10">
+              <label className="block text-xs font-bold uppercase text-neutral-600">
+                Editing Software / Apps Used (VN, CapCut, etc.)
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {Array.from(new Set([...SOFTWARE_PRESETS, ...editingSoftware])).map((tool) => {
+                  const active = editingSoftware.includes(tool);
+                  return (
+                    <button
+                      key={tool}
+                      type="button"
+                      onClick={() => toggleSoftware(tool)}
+                      className={`rounded-full px-3 py-1.5 text-xs font-bold transition border ${
+                        active
+                          ? "bg-navy text-white border-navy"
+                          : "bg-surface text-neutral-600 border-navy/10 hover:border-navy/30"
+                      }`}
+                    >
+                      {tool}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  placeholder="Add another editing app (e.g. Final Cut Pro)"
+                  value={newSoftware}
+                  onChange={(e) => setNewSoftware(e.target.value)}
+                  className="flex-1 rounded-xl border border-navy/10 bg-surface px-4 py-2 text-xs outline-none focus:border-navy"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddSoftware}
+                  className="rounded-xl bg-navy px-4 py-2 text-xs font-bold text-white hover:bg-navy/90 transition"
+                >
+                  Add App
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3 pt-2 border-t border-navy/10">
+              <div>
+                <label className="block text-xs font-bold uppercase text-neutral-600 mb-1">
+                  Followers Count *
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={followerCount}
+                  onChange={(e) => setFollowerCount(e.target.value)}
+                  placeholder="e.g. 850 or 12500"
+                  className="w-full rounded-xl border border-navy/10 bg-surface px-4 py-2 text-xs outline-none focus:border-navy"
+                />
+                <p className="text-[11px] text-neutral-400 mt-1">
+                  Make sure your Instagram / YouTube / TikTok handle is added in the Portfolio &amp; Social section below.
+                </p>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Skills & Software */}

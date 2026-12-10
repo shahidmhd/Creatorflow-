@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Clock, Send, AlertCircle, Loader2, Users, Eye, Sparkles, Instagram, Youtube, Video, ExternalLink, Download } from "lucide-react";
+import { ArrowLeft, CheckCircle2, CircleDot, Clock, Send, AlertCircle, Loader2, Users, Eye, Sparkles, Instagram, Youtube, Video, ExternalLink, Download, Scissors } from "lucide-react";
 import { api, ApiError } from "@/app/api";
 import { CampaignDummyThumbnail } from "@/app/components";
 
@@ -14,6 +14,7 @@ interface CampaignDetail {
   thumbnail?: string | null;
   videoUrl?: string | null;
   category: string;
+  campaignType?: "CLIPPING" | "UGC" | string;
   socialPlatform: string;
   campaignFund?: number;
   rewardAmount?: number;
@@ -229,7 +230,16 @@ export default function EditorCampaignDetailPage() {
           {/* Header & Earning Hero */}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between border-b border-navy/10 pb-5">
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {campaign.campaignType === "UGC" ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#dbe4ff] px-2.5 py-0.5 text-[10px] font-black text-[#1e3a8a]">
+                    <CircleDot size={11} /> Creator · UGC
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#2b52b8] px-2.5 py-0.5 text-[10px] font-black text-white">
+                    <Scissors size={11} /> Clipping
+                  </span>
+                )}
                 <span className="text-xs font-bold text-neutral-400 uppercase tracking-wider">
                   {campaign.category} • {campaign.socialPlatform}
                 </span>
@@ -309,7 +319,7 @@ export default function EditorCampaignDetailPage() {
                 <div className="space-y-0.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-black text-neutral-900 uppercase tracking-wider">
-                      Raw Footage / Asset Pack Link
+                      {campaign.campaignType === "UGC" ? "Product Brief / Reference Link" : "Raw Footage / Asset Pack Link"}
                     </h3>
                     <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[10px] font-bold text-sky-800 border border-sky-200">
                       Google Drive / Dropbox / Frame.io

@@ -20,6 +20,7 @@ import {
   Video,
   ArrowRight,
   Linkedin,
+  CircleDot,
 } from "lucide-react";
 
 export function ThemeToggle() {
@@ -87,20 +88,31 @@ export function PublicNav() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  function triggerAuth(flow: "creator" | "editor" | "admin", mode: "login" | "create" = "login") {
+  function triggerAuth(
+    flow: "creator" | "editor" | "admin",
+    mode: "login" | "create" = "login",
+    earnerType: "EDITOR" | "UGC_CREATOR" = "EDITOR"
+  ) {
     if (typeof window !== "undefined") {
       if (flow === "creator") {
         window.location.href = "/book-a-call";
         return;
       }
-      const authParam = flow === "admin" ? "admin-login" : (mode === "login" ? "editor-login" : "editor-create");
+      const authParam =
+        flow === "admin"
+          ? "admin-login"
+          : mode === "login"
+          ? "editor-login"
+          : earnerType === "UGC_CREATOR"
+          ? "ugc-create"
+          : "editor-create";
       if (window.location.pathname !== "/") {
         window.location.href = `/?auth=${authParam}`;
         return;
       }
       const newUrl = `${window.location.pathname}?auth=${authParam}`;
       window.history.pushState(null, "", newUrl);
-      const event = new CustomEvent("open-auth", { detail: { flow, mode } });
+      const event = new CustomEvent("open-auth", { detail: { flow, mode, earnerType } });
       window.dispatchEvent(event);
     }
   }
@@ -170,7 +182,7 @@ export function PublicNav() {
             )}
           </div>
 
-          {/* Editor Sign In */}
+          {/* Editor / Creator Sign In */}
           <div className="relative hidden sm:block" ref={editorRef}>
             <button
               onClick={() => {
@@ -180,12 +192,12 @@ export function PublicNav() {
               className="inline-flex items-center gap-1.5 rounded-full bg-[#0c142b] hover:bg-[#142045] px-4 py-2 text-xs font-bold text-white shadow-md transition active:scale-[0.99] dark:bg-white dark:text-[#0c142b]"
               aria-expanded={editorOpen}
             >
-              <span>Editor Sign In</span>
+              <span>Editor / Creator</span>
               <ArrowRight size={13} className="shrink-0" />
             </button>
 
             {editorOpen && (
-              <div className="absolute right-0 top-full mt-2 w-52 overflow-hidden rounded-2xl border border-navy/10 bg-white p-1.5 shadow-xl backdrop-blur-lg dark:border-white/10 dark:bg-[#0c1829] z-50">
+              <div className="absolute right-0 top-full mt-2 w-72 overflow-hidden rounded-2xl border border-navy/10 bg-white p-2 shadow-xl backdrop-blur-lg dark:border-white/10 dark:bg-[#0c1829] z-50 space-y-1">
                 <button
                   onClick={() => {
                     setEditorOpen(false);
@@ -196,20 +208,49 @@ export function PublicNav() {
                   <LogIn size={15} className="text-navy dark:text-sky-400 shrink-0" />
                   <div>
                     <div className="font-bold">Sign In</div>
-                    <div className="text-[11px] font-normal text-neutral-500">Access editor workspace</div>
+                    <div className="text-[11px] font-normal text-neutral-500">Access editor &amp; creator workspace</div>
                   </div>
                 </button>
+
+                <div className="border-t border-neutral-100 dark:border-white/10 pt-2 pb-1 px-2">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-neutral-400">
+                    New here? Choose how you earn
+                  </p>
+                </div>
+
                 <button
                   onClick={() => {
                     setEditorOpen(false);
-                    triggerAuth("editor", "create");
+                    triggerAuth("editor", "create", "EDITOR");
                   }}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-neutral-800 transition hover:bg-navy-soft/60 hover:text-navy dark:text-neutral-200 dark:hover:bg-white/5"
+                  className="flex w-full items-start gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-neutral-800 transition hover:bg-navy-soft/60 hover:text-navy dark:text-neutral-200 dark:hover:bg-white/5"
                 >
-                  <Scissors size={15} className="text-navy dark:text-sky-400 shrink-0" />
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#eef2ff] text-[#0c142b] mt-0.5">
+                    <Scissors size={14} />
+                  </span>
                   <div>
                     <div className="font-bold">Join as Editor</div>
-                    <div className="text-[11px] font-normal text-neutral-500">Edit clips & earn rewards</div>
+                    <div className="text-[11px] font-normal text-neutral-500 leading-snug">
+                      Cut clips from long videos &amp; earn per view
+                    </div>
+                  </div>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setEditorOpen(false);
+                    triggerAuth("editor", "create", "UGC_CREATOR");
+                  }}
+                  className="flex w-full items-start gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-neutral-800 transition hover:bg-navy-soft/60 hover:text-navy dark:text-neutral-200 dark:hover:bg-white/5"
+                >
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#eef2ff] text-[#0c142b] mt-0.5">
+                    <CircleDot size={14} />
+                  </span>
+                  <div>
+                    <div className="font-bold">Join as Creator</div>
+                    <div className="text-[11px] font-normal text-neutral-500 leading-snug">
+                      UGC &amp; influencers: make reels about brands
+                    </div>
                   </div>
                 </button>
               </div>
@@ -274,26 +315,37 @@ export function PublicNav() {
             </div>
 
             <div className="grid gap-2 pt-1">
-              <p className="text-[11px] font-black uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Editor</p>
+              <p className="text-[11px] font-black uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                Editor &amp; Creator
+              </p>
+              <button
+                onClick={() => {
+                  setOpen(false);
+                  triggerAuth("editor", "login");
+                }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#01173b] via-[#091e42] to-black py-2.5 text-xs font-bold text-white shadow-md hover:opacity-95 transition border border-white/10"
+              >
+                <Pencil size={12} className="text-[#e5e7eb]" />
+                Sign In
+              </button>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   onClick={() => {
                     setOpen(false);
-                    triggerAuth("editor", "login");
+                    triggerAuth("editor", "create", "EDITOR");
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#01173b] via-[#091e42] to-black py-2.5 text-xs font-bold text-white shadow-md hover:opacity-95 transition border border-white/10"
+                  className="inline-flex items-center justify-center gap-1 rounded-full border border-black/15 dark:border-white/20 bg-neutral-100 dark:bg-white/10 py-2.5 text-xs font-bold text-neutral-900 dark:text-white hover:bg-neutral-200 dark:hover:bg-white/20 transition shadow-xs"
                 >
-                  <Pencil size={12} className="text-[#e5e7eb]" />
-                  Sign In
+                  <Scissors size={12} /> Join as Editor
                 </button>
                 <button
                   onClick={() => {
                     setOpen(false);
-                    triggerAuth("editor", "create");
+                    triggerAuth("editor", "create", "UGC_CREATOR");
                   }}
-                  className="inline-flex items-center justify-center rounded-full border border-black/15 dark:border-white/20 bg-neutral-100 dark:bg-white/10 py-2.5 text-xs font-bold text-neutral-900 dark:text-white hover:bg-neutral-200 dark:hover:bg-white/20 transition shadow-xs"
+                  className="inline-flex items-center justify-center gap-1 rounded-full border border-black/15 dark:border-white/20 bg-neutral-100 dark:bg-white/10 py-2.5 text-xs font-bold text-neutral-900 dark:text-white hover:bg-neutral-200 dark:hover:bg-white/20 transition shadow-xs"
                 >
-                  Join as Editor
+                  <CircleDot size={12} /> Join as Creator
                 </button>
               </div>
             </div>
@@ -418,6 +470,7 @@ export interface CampaignCardData {
   thumbnail?: string | null;
   videoUrl?: string | null;
   category: string;
+  campaignType?: "CLIPPING" | "UGC" | string;
   socialPlatform: "Instagram" | "YouTube" | string;
   campaignFund?: number;
   rewardAmount?: number;
@@ -445,6 +498,10 @@ export function CampaignCard({
 }) {
   const [imgError, setImgError] = useState(false);
   const [creatorAvatarError, setCreatorAvatarError] = useState(false);
+
+  const poolBudgetMajor = Math.floor(
+    (campaign.editorRewardPool || campaign.rewardAmount || campaign.campaignFund || 0) / 100
+  );
 
   const maxEarningMajor = Math.floor(
     (campaign.maximumEditorEarning ||
@@ -503,13 +560,31 @@ export function CampaignCard({
             )}
           </div>
 
-          {/* Raw Footage Indicator Badge */}
-          {campaign.videoUrl && (
-            <div className="absolute left-2.5 top-2.5 flex items-center gap-1 rounded-full bg-[#01173b]/90 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md border border-white/20 shadow-xs">
-              <Video size={11} className="text-[#e5e7eb]" />
-              <span>Footage Ready</span>
-            </div>
-          )}
+          {/* Campaign Classification & Brief/Footage Badges (Top-Left) */}
+          <div className="absolute left-2.5 top-2.5 flex items-center gap-1.5 flex-wrap max-w-[68%]">
+            {campaign.campaignType === "UGC" ? (
+              <div className="inline-flex items-center gap-1 rounded-full bg-[#dbe4ff] px-2.5 py-1 text-[10px] font-black text-[#1e3a8a] border border-white/60 shadow-xs">
+                <CircleDot size={11} className="shrink-0" />
+                <span>Creator · UGC</span>
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-1 rounded-full bg-[#2b52b8] px-2.5 py-1 text-[10px] font-black text-white border border-white/20 shadow-xs">
+                <Scissors size={11} className="shrink-0" />
+                <span>Clipping</span>
+              </div>
+            )}
+
+            {campaign.videoUrl ? (
+              <div className="inline-flex items-center gap-1 rounded-full bg-[#0c142b]/90 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md border border-white/20 shadow-xs">
+                <Video size={11} className="text-[#e5e7eb]" />
+                <span>Footage Ready</span>
+              </div>
+            ) : campaign.campaignType === "UGC" ? (
+              <div className="inline-flex items-center gap-1 rounded-full bg-[#0c142b]/90 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md border border-white/20 shadow-xs">
+                <span>Product brief</span>
+              </div>
+            ) : null}
+          </div>
         </div>
 
         {/* Creator Info Row */}
@@ -553,7 +628,7 @@ export function CampaignCard({
         <div className="flex items-center justify-between text-xs">
           <div>
             <span className="block text-[10px] font-bold uppercase tracking-wider text-neutral-500 dark:text-[#e5e7eb]">
-              Max Payout
+              Max you can earn
             </span>
             <span className="text-sm font-black text-[#01173b] dark:text-white">
               ₹{maxEarningMajor.toLocaleString("en-IN")}
@@ -577,11 +652,11 @@ export function CampaignCard({
                 {remaining === 0 ? "Slots full" : `${remaining} of ${totalSlots} slots left`}
               </span>
             </span>
-            {campaign.minimumViews && campaign.minimumViews > 0 ? (
-              <span className="text-[10px] text-neutral-500 dark:text-neutral-400">
-                Min {campaign.minimumViews.toLocaleString()} views
+            {poolBudgetMajor > 0 && (
+              <span className="text-[11px] font-bold text-neutral-600 dark:text-neutral-300">
+                Pool ₹{poolBudgetMajor.toLocaleString("en-IN")}
               </span>
-            ) : null}
+            )}
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#e5e7eb] dark:bg-white/10">
             <div

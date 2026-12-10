@@ -9,6 +9,11 @@ export const registerSchema = z.object({
   role: z.enum(["CREATOR", "EDITOR"]),
   phoneNumber: z.string().trim().min(6).max(25).optional().or(z.literal("")),
   upiId: z.string().trim().min(3).max(100).optional().or(z.literal("")),
+  earnerType: z.enum(["EDITOR", "UGC_CREATOR"]).optional(),
+  editingSoftware: z.array(z.string().trim().min(1).max(60)).max(20).optional(),
+  followerTier: z.string().trim().max(60).optional().or(z.literal("")),
+  followerCount: z.coerce.number().int().nonnegative().max(100000000).nullable().optional(),
+  socialHandle: z.string().trim().max(250).optional().or(z.literal("")),
 });
 
 export const updateProfileSchema = z.object({
@@ -27,6 +32,10 @@ export const updateEditorProfileSchema = z.object({
   bio: z.string().max(500).optional(),
   upiId: z.string().trim().max(100).optional().or(z.literal("")),
   phoneNumber: z.string().trim().max(25).optional().or(z.literal("")),
+  earnerType: z.enum(["EDITOR", "UGC_CREATOR"]).optional(),
+  editingSoftware: z.array(z.string().trim().min(1).max(60)).max(20).optional(),
+  followerTier: z.string().trim().max(60).optional().or(z.literal("")),
+  followerCount: z.coerce.number().int().nonnegative().max(100000000).nullable().optional(),
   skills: z.array(z.string()).optional(),
   portfolio: z.record(z.unknown()).optional(),
   socialLinks: z.record(z.string()).optional(),

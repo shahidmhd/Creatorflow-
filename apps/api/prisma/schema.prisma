@@ -62,6 +62,16 @@ enum BrandRequestStatus {
   REJECTED
 }
 
+enum CampaignType {
+  CLIPPING
+  UGC
+}
+
+enum EarnerType {
+  EDITOR
+  UGC_CREATOR
+}
+
 model User {
   id             String   @id @default(uuid()) @db.Uuid
   supabaseId     String   @unique
@@ -105,17 +115,21 @@ model CreatorProfile {
 }
 
 model EditorProfile {
-  id          String   @id @default(uuid()) @db.Uuid
-  userId      String   @unique @db.Uuid
-  bio         String?
-  upiId       String?
-  skills      String[]
-  portfolio   Json?
-  socialLinks Json?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id              String     @id @default(uuid()) @db.Uuid
+  userId          String     @unique @db.Uuid
+  earnerType      EarnerType @default(EDITOR)
+  bio             String?
+  upiId           String?
+  skills          String[]
+  editingSoftware String[]
+  followerTier    String?
+  followerCount   Int?
+  portfolio       Json?
+  socialLinks     Json?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
 
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Campaign {
@@ -125,6 +139,7 @@ model Campaign {
   description            String
   thumbnail              String?
   category               String
+  campaignType           CampaignType   @default(CLIPPING)
   socialPlatform         String
   videoUrl               String?
   rewardAmount           Int

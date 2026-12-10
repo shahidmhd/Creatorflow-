@@ -12,7 +12,21 @@ export const authRoutes = Router();
 /** POST /api/v1/auth/register — called from frontend after Supabase signup */
 authRoutes.post("/register", validate(registerSchema), async (req, res, next) => {
   try {
-    const { supabaseId, email, name, username, password, role, phoneNumber, upiId } = req.body as {
+    const {
+      supabaseId,
+      email,
+      name,
+      username,
+      password,
+      role,
+      phoneNumber,
+      upiId,
+      earnerType,
+      editingSoftware,
+      followerTier,
+      followerCount,
+      socialHandle,
+    } = req.body as {
       supabaseId: string;
       email: string;
       name: string;
@@ -21,6 +35,11 @@ authRoutes.post("/register", validate(registerSchema), async (req, res, next) =>
       role: "CREATOR" | "EDITOR";
       phoneNumber?: string;
       upiId?: string;
+      earnerType?: "EDITOR" | "UGC_CREATOR";
+      editingSoftware?: string[];
+      followerTier?: string;
+      followerCount?: number | null;
+      socialHandle?: string;
     };
     const user = await authService.getOrCreateUser(
       supabaseId,
@@ -29,7 +48,7 @@ authRoutes.post("/register", validate(registerSchema), async (req, res, next) =>
       username,
       role as Role,
       password,
-      { phoneNumber, upiId }
+      { phoneNumber, upiId, earnerType, editingSoftware, followerTier, followerCount, socialHandle }
     );
     success(res, user, 201);
   } catch (err) { next(err); }
@@ -92,7 +111,18 @@ authRoutes.patch("/profile/editor", authenticate, validate(updateEditorProfileSc
   try {
     const profile = await authService.updateEditorProfile(
       (req as AuthRequest).user.id,
-      req.body as { bio?: string; upiId?: string; phoneNumber?: string; skills?: string[]; portfolio?: object; socialLinks?: object }
+      req.body as {
+        bio?: string;
+        upiId?: string;
+        phoneNumber?: string;
+        earnerType?: "EDITOR" | "UGC_CREATOR";
+        editingSoftware?: string[];
+        followerTier?: string;
+        followerCount?: number | null;
+        skills?: string[];
+        portfolio?: object;
+        socialLinks?: object;
+      }
     );
     success(res, profile);
   } catch (err) { next(err); }

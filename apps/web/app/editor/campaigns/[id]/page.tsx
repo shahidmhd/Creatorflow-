@@ -46,6 +46,84 @@ interface ApplicationRecord {
   message?: string;
 }
 
+function renderInlineFormatting(text: string): React.ReactNode[] {
+  // Parse **bold** and *italic* cleanly into React nodes without HTML injection
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-bold text-neutral-900">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
+      return (
+        <em key={idx} className="italic text-neutral-700">
+          {part.slice(1, -1)}
+        </em>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
+function FormattedGuidelines({ content }: { content: string }) {
+  const lines = content.split(/\r?\n/);
+
+  return (
+    <div className="space-y-1.5 text-xs leading-relaxed text-neutral-600">
+      {lines.map((rawLine, idx) => {
+        const line = rawLine.trim();
+        if (!line) {
+          return <div key={idx} className="h-1.5" />;
+        }
+
+        if (line.startsWith("### ")) {
+          return (
+            <h4
+              key={idx}
+              className="pt-2 first:pt-0 text-xs font-black uppercase tracking-wider text-navy"
+            >
+              {renderInlineFormatting(line.slice(4))}
+            </h4>
+          );
+        }
+
+        if (line.startsWith("## ") || line.startsWith("# ")) {
+          const text = line.replace(/^#{1,2}\s+/, "");
+          return (
+            <h3 key={idx} className="pt-2 first:pt-0 text-sm font-black text-neutral-900">
+              {renderInlineFormatting(text)}
+            </h3>
+          );
+        }
+
+        if (line.startsWith("- ") || line.startsWith("* ")) {
+          return (
+            <div key={idx} className="flex items-start gap-2 pl-1">
+              <span className="text-navy font-black mt-0.5">•</span>
+              <span className="flex-1">{renderInlineFormatting(line.slice(2))}</span>
+            </div>
+          );
+        }
+
+        const numberedMatch = line.match(/^(\d+\.)\s+(.*)$/);
+        if (numberedMatch) {
+          return (
+            <div key={idx} className="flex items-start gap-2 pl-1">
+              <span className="font-bold text-navy shrink-0">{numberedMatch[1]}</span>
+              <span className="flex-1">{renderInlineFormatting(numberedMatch[2])}</span>
+            </div>
+          );
+        }
+
+        return <p key={idx}>{renderInlineFormatting(line)}</p>;
+      })}
+    </div>
+  );
+}
+
 export default function EditorCampaignDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -194,14 +272,19 @@ export default function EditorCampaignDetailPage() {
       </Link>
 
       <div className="rounded-2xl border border-navy/10 bg-white overflow-hidden shadow-sm space-y-6">
-        {/* Top 16:9 Banner or Dummy Image */}
-        <div className="relative aspect-[21/9] sm:aspect-[24/9] w-full overflow-hidden bg-neutral-900">
+        {/* Full Campaign Thumbnail or Dummy Image */}
+        <div
+          className={`relative w-full overflow-hidden bg-neutral-950 ${
+            campaign.thumbnail && !imgError ? "flex items-center justify-center" : "aspect-video"
+          }`}
+        >
           {campaign.thumbnail && !imgError ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
             <img
               src={campaign.thumbnail}
               alt={campaign.title}
               onError={() => setImgError(true)}
-              className="h-full w-full object-cover"
+              className="w-full max-h-[480px] object-contain"
             />
           ) : (
             <CampaignDummyThumbnail
@@ -319,10 +402,10 @@ export default function EditorCampaignDetailPage() {
                 <div className="space-y-0.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-black text-neutral-900 uppercase tracking-wider">
-                      {campaign.campaignType === "UGC" ? "Product Brief / Reference Link" : "Raw Footage / Asset Pack Link"}
+                      {campaign.campaignType === "UGC" ? "Product Brief / Asset Pack Link" : "Asset Pack Link"}
                     </h3>
                     <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[10px] font-bold text-sky-800 border border-sky-200">
-                      Google Drive / Dropbox / Frame.io
+                      Google Drive / Video / Frame.io
                     </span>
                   </div>
                   <p className="text-xs text-neutral-500">
@@ -366,16 +449,24 @@ export default function EditorCampaignDetailPage() {
             )}
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 rounded-xl bg-surface p-4 text-xs leading-5">
-            <div>
-              <span className="font-bold text-neutral-700 block">Content Requirements:</span>
-              <span className="text-neutral-500">{campaign.contentRequirements || "Standard campaign guidelines apply."}</span>
-            </div>
-            <div>
-              <span className="font-bold text-neutral-700 block">Hashtags & Mentions:</span>
-              <span className="text-neutral-500">
-                {campaign.hashtagRequirements || "None required"} • {campaign.mentionRequirements || "None required"}
+          <div className="grid gap-4 md:grid-cols-3 rounded-xl bg-surface p-5 text-xs leading-5">
+            <div className="md:col-span-2 space-y-2">
+              <span className="font-black uppercase tracking-wider text-neutral-800 block">
+                Content Requirements
               </span>
+              {campaign.contentRequirements?.trim() ? (
+                <FormattedGuidelines content={campaign.contentRequirements} />
+              ) : (
+                <p className="text-neutral-500">Standard campaign guidelines apply.</p>
+              )}
+            </div>
+            <div className="space-y-1.5 border-t md:border-t-0 md:border-l border-navy/10 pt-3 md:pt-0 md:pl-4">
+              <span className="font-black uppercase tracking-wider text-neutral-800 block">
+                Hashtags &amp; Mentions
+              </span>
+              <p className="text-neutral-600 whitespace-pre-line">
+                {campaign.hashtagRequirements || "None required"} • {campaign.mentionRequirements || "None required"}
+              </p>
             </div>
           </div>
 

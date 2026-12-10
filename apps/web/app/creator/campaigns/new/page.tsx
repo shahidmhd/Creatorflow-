@@ -326,7 +326,28 @@ export default function NewCampaignPage() {
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
                 className="w-full rounded-xl border border-navy/10 bg-surface px-4 py-2.5 text-sm font-semibold text-neutral-800 outline-none focus:border-navy"
               >
-                {["Tech", "Gaming", "Fashion", "Beauty", "Fitness", "Food", "Travel", "Education", "Entertainment", "Other"].map((c) => (
+                {[
+                  "Business",
+                  "Tech",
+                  "E-commerce",
+                  "Finance",
+                  "Marketing",
+                  "Fashion",
+                  "Beauty",
+                  "Lifestyle",
+                  "Fitness",
+                  "Food",
+                  "Travel",
+                  "Gaming",
+                  "Music",
+                  "Podcasts",
+                  "Education",
+                  "Entertainment",
+                  "Health",
+                  "Real Estate",
+                  "Sports",
+                  "Other",
+                ].map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
               </select>
@@ -428,8 +449,8 @@ export default function NewCampaignPage() {
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-1">
               {form.campaignType === "UGC"
-                ? "Product Asset / Reference Brief Link (Optional)"
-                : "Raw Footage / Asset Pack Link (Google Drive / Dropbox / Frame.io)"}
+                ? "Asset Pack / Product Brief Link (Optional)"
+                : "Asset Pack Link (Google Drive / Video / Frame.io)"}
             </label>
             <div className="flex items-center gap-2 rounded-xl border border-navy/10 bg-surface px-3 py-2.5">
               <Video size={16} className="text-navy shrink-0" />
@@ -442,7 +463,7 @@ export default function NewCampaignPage() {
               />
             </div>
             <span className="text-[10px] text-neutral-400 mt-1 block">
-              Editors will be given access to download this raw footage upon campaign application approval.
+              Approved editors &amp; creators will get access to this link to download footage or brand assets.
             </span>
           </div>
         </div>
@@ -454,10 +475,10 @@ export default function NewCampaignPage() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-navy/10 pb-3">
             <div>
               <h2 className="text-base font-black tracking-[-0.02em] text-neutral-900">
-                3. Campaign Fund & Editor Slots
+                3. Campaign Fund &amp; Editor / Creator Slots
               </h2>
               <p className="text-xs text-neutral-400">
-                Set your editor reward budget, slot count, and payout rate per 1,000 verified views.
+                Set your reward budget, editor/creator slot count, and payout rate per 1,000 verified views.
               </p>
             </div>
           </div>
@@ -481,7 +502,7 @@ export default function NewCampaignPage() {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-1">
-                Editor Slots *
+                Editor / Creator Slots *
               </label>
               <input
                 type="number"
@@ -492,7 +513,7 @@ export default function NewCampaignPage() {
                 onChange={(e) => setForm({ ...form, editorSlots: Number(e.target.value) })}
                 className="w-full rounded-xl border border-navy/10 bg-surface px-4 py-2.5 text-sm font-bold text-neutral-800 outline-none focus:border-navy"
               />
-              <span className="text-[10px] text-neutral-400 mt-1 block">Max editors accepted</span>
+              <span className="text-[10px] text-neutral-400 mt-1 block">Max editors / creators accepted</span>
             </div>
 
             <div>
@@ -578,12 +599,12 @@ export default function NewCampaignPage() {
 
               <div className="rounded-xl bg-white p-3.5 border border-navy/5 shadow-xs">
                 <span className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-                  Max Per Editor ({slots} slots)
+                  Max Per Editor / Creator ({slots} slots)
                 </span>
                 <span className="text-lg font-black text-emerald-700 mt-0.5 block">
                   ₹{maxEditorEarning.toLocaleString("en-IN")}
                 </span>
-                <span className="text-[10px] text-neutral-400">Per approved creator</span>
+                <span className="text-[10px] text-neutral-400">Per approved slot</span>
               </div>
             </div>
 

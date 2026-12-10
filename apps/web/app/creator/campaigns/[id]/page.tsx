@@ -136,15 +136,25 @@ interface PublishedPostItem {
 }
 
 const CATEGORIES = [
+  "Business",
+  "Tech",
+  "E-commerce",
+  "Finance",
+  "Marketing",
   "Fashion",
   "Beauty",
-  "Tech",
-  "Gaming",
+  "Lifestyle",
+  "Fitness",
   "Food",
   "Travel",
-  "Fitness",
+  "Gaming",
+  "Music",
+  "Podcasts",
   "Education",
   "Entertainment",
+  "Health",
+  "Real Estate",
+  "Sports",
   "Other",
 ];
 
@@ -1509,7 +1519,7 @@ export default function CreatorCampaignDetailPage() {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-1">
-                  Source Video Reference URL
+                  Asset Pack Link (Google Drive / Video / Frame.io)
                 </label>
                 <input
                   type="url"

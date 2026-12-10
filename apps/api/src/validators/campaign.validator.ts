@@ -2,7 +2,28 @@ import { z } from "zod";
 
 export const PLATFORMS = ["Instagram", "YouTube"] as const;
 export const CAMPAIGN_TYPES = ["CLIPPING", "UGC"] as const;
-export const CATEGORIES = ["Fashion", "Beauty", "Tech", "Gaming", "Food", "Travel", "Fitness", "Education", "Entertainment", "Other"] as const;
+export const CATEGORIES = [
+  "Business",
+  "Tech",
+  "E-commerce",
+  "Finance",
+  "Marketing",
+  "Fashion",
+  "Beauty",
+  "Lifestyle",
+  "Fitness",
+  "Food",
+  "Travel",
+  "Gaming",
+  "Music",
+  "Podcasts",
+  "Education",
+  "Entertainment",
+  "Health",
+  "Real Estate",
+  "Sports",
+  "Other",
+] as const;
 
 export const createCampaignBaseSchema = z.object({
   title: z.string().min(3).max(200),

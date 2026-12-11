@@ -88,60 +88,60 @@ export default function AdminRevenuePage() {
     if (timeframe === "daily") {
       const days = ["Mon 20 Oct", "Tue 21 Oct", "Wed 22 Oct", "Thu 23 Oct", "Fri 24 Oct", "Sat 25 Oct", "Sun 26 Oct"];
       return days.map((label, idx) => {
-        const gross = [450000, 320000, 780000, 610000, 950000, 1120000, 840000][idx];
-        const fee = Math.round(gross * 0.15);
-        const net = gross - fee;
+        const pool = [400000, 280000, 680000, 530000, 825000, 975000, 730000][idx];
+        const fee = Math.round(pool * 0.15);
+        const gross = pool + fee;
         return {
           key: `sim-d-${idx}`,
           label,
           gross,
           platformFee: fee,
-          netPayout: net,
+          netPayout: pool,
           transactions: [3, 2, 5, 4, 6, 8, 5][idx],
         };
       });
     } else if (timeframe === "weekly") {
       const weeks = ["Wk 38", "Wk 39", "Wk 40", "Wk 41", "Wk 42", "Wk 43", "Wk 44", "Wk 45"];
       return weeks.map((label, idx) => {
-        const gross = [1850000, 2400000, 3100000, 2900000, 4200000, 4800000, 5600000, 6200000][idx];
-        const fee = Math.round(gross * 0.15);
-        const net = gross - fee;
+        const pool = [1600000, 2100000, 2700000, 2500000, 3650000, 4150000, 4850000, 5400000][idx];
+        const fee = Math.round(pool * 0.15);
+        const gross = pool + fee;
         return {
           key: `sim-w-${idx}`,
           label,
           gross,
           platformFee: fee,
-          netPayout: net,
+          netPayout: pool,
           transactions: [12, 16, 21, 19, 28, 32, 38, 41][idx],
         };
       });
     } else if (timeframe === "yearly") {
       const years = ["2022", "2023", "2024", "2025", "2026"];
       return years.map((label, idx) => {
-        const gross = [12000000, 28500000, 54000000, 98000000, 142000000][idx];
-        const fee = Math.round(gross * 0.15);
-        const net = gross - fee;
+        const pool = [10400000, 24800000, 47000000, 85000000, 123500000][idx];
+        const fee = Math.round(pool * 0.15);
+        const gross = pool + fee;
         return {
           key: `sim-y-${idx}`,
           label,
           gross,
           platformFee: fee,
-          netPayout: net,
+          netPayout: pool,
           transactions: [85, 210, 440, 780, 1150][idx],
         };
       });
     } else {
       const months = ["Nov 25", "Dec 25", "Jan 26", "Feb 26", "Mar 26", "Apr 26", "May 26", "Jun 26", "Jul 26", "Aug 26", "Sep 26", "Oct 26"];
       return months.map((label, idx) => {
-        const gross = [1200000, 1650000, 2100000, 1900000, 2800000, 3400000, 4100000, 3800000, 5200000, 6400000, 7800000, 9200000][idx];
-        const fee = Math.round(gross * 0.15);
-        const net = gross - fee;
+        const pool = [1050000, 1435000, 1825000, 1650000, 2435000, 2955000, 3565000, 3300000, 4520000, 5565000, 6780000, 8000000][idx];
+        const fee = Math.round(pool * 0.15);
+        const gross = pool + fee;
         return {
           key: `sim-m-${idx}`,
           label,
           gross,
           platformFee: fee,
-          netPayout: net,
+          netPayout: pool,
           transactions: [8, 11, 14, 13, 19, 23, 27, 25, 34, 42, 51, 62][idx],
         };
       });
@@ -370,9 +370,9 @@ export default function AdminRevenuePage() {
           </div>
           <div className="mt-2 flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
             <span className="inline-flex items-center gap-0.5 font-bold text-emerald-600 dark:text-emerald-400">
-              <ArrowUpRight size={14} /> 15% Take
+              <ArrowUpRight size={14} /> +15% Fee
             </span>
-            <span>• Net platform fees collected</span>
+            <span>• Commission on campaign budgets</span>
           </div>
         </div>
 
@@ -460,7 +460,7 @@ export default function AdminRevenuePage() {
               )}
             </div>
             <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              Visual breakdown of gross volume, platform fees (15%), and creator disbursements over time.
+              Visual breakdown of campaign volume, +15% platform fees on budgets, and editor UPI disbursements over time.
             </p>
           </div>
 
@@ -871,7 +871,7 @@ export default function AdminRevenuePage() {
                   : data?.summary.periodPlatformFees ?? 0
               )}
             </p>
-            <span className="text-[11px] text-neutral-400">Harvested from verified views</span>
+            <span className="text-[11px] text-neutral-400">15% fee on campaign budgets</span>
           </div>
 
           <div className="rounded-2xl border border-navy/10 bg-surface/50 p-4 dark:border-white/10 dark:bg-white/5">
@@ -885,17 +885,17 @@ export default function AdminRevenuePage() {
                   : data?.summary.periodGMV ?? 0
               )}
             </p>
-            <span className="text-[11px] text-neutral-400">Creator capital settled</span>
+            <span className="text-[11px] text-neutral-400">Campaign budgets + 15% fees</span>
           </div>
 
           <div className="rounded-2xl border border-navy/10 bg-surface/50 p-4 dark:border-white/10 dark:bg-white/5">
             <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
-              Average Take per Disbursed Post
+              Average Fee per Campaign
             </span>
             <p className="mt-1 text-xl font-black text-sky-600 dark:text-sky-400">
               {formatPaise(data?.summary.averageTransactionFee ?? 0)}
             </p>
-            <span className="text-[11px] text-neutral-400">Net platform margin per clip</span>
+            <span className="text-[11px] text-neutral-400">15% platform margin per campaign</span>
           </div>
         </div>
       </div>
@@ -915,7 +915,7 @@ export default function AdminRevenuePage() {
               </span>
             </div>
             <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              Granular breakdown of every view reward credited, showing gross volume, editor payout, and platform fee.
+              Granular breakdown of editor payouts via UPI and proportional 15% campaign fee share per payout.
             </p>
           </div>
 
@@ -956,7 +956,7 @@ export default function AdminRevenuePage() {
                 <th className="py-3 px-3 text-right">Verified Views</th>
                 <th className="py-3 px-3 text-right text-sky-600 dark:text-sky-400">Editor Payout</th>
                 <th className="py-3 px-3 text-right text-emerald-600 dark:text-emerald-400">
-                  +15% Platform Fee
+                  15% Fee Share
                 </th>
                 <th className="py-3 px-3 text-center">Status &amp; Action</th>
               </tr>

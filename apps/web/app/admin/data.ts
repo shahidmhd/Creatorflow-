@@ -63,6 +63,7 @@ export interface AdminStats {
   pendingManualPayoutsCount?: number;
   totalGMV: number;
   totalPlatformFeesEarned: number;
+  totalEditorRewardPool?: number;
   totalDisbursedToEditors: number;
   totalSubmissions: number;
   totalPublishedPosts: number;

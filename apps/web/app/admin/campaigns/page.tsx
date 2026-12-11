@@ -193,8 +193,13 @@ export default function AdminCampaignsPage() {
                       </span>
                     </td>
 
-                    <td className="p-4 font-black text-neutral-900">
-                      {formatPaise(c.campaignFund)}
+                    <td className="p-4">
+                      <span className="font-black text-neutral-900 block">
+                        {formatPaise(c.campaignFund)}
+                      </span>
+                      <span className="text-[11px] font-semibold text-emerald-700 mt-0.5 block">
+                        +{formatPaise(c.platformFee)} fee ({c.platformFeePercentage}%)
+                      </span>
                     </td>
 
                     <td className="p-4 font-black text-navy">

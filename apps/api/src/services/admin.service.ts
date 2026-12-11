@@ -13,7 +13,6 @@ export const adminService = {
       rewards,
       pendingManualPayoutAgg,
       campaignFundSum,
-      platformFeeSum,
       disbursedSum,
       totalSubmissions,
       totalPublishedPosts,
@@ -26,8 +25,10 @@ export const adminService = {
       prisma.campaign.groupBy({ by: ["status"], _count: true }),
       prisma.reward.groupBy({ by: ["status"], _count: true }),
       prisma.reward.aggregate({ _sum: { netAmount: true }, _count: true, where: { status: "APPROVED" } }),
-      prisma.campaign.aggregate({ _sum: { campaignFund: true } }),
-      prisma.reward.aggregate({ _sum: { platformFee: true }, where: { status: { in: ["APPROVED", "CREDITED"] } } }),
+      prisma.campaign.aggregate({
+        where: { status: { not: "CANCELLED" } },
+        _sum: { campaignFund: true, platformFee: true, editorRewardPool: true },
+      }),
       prisma.reward.aggregate({ _sum: { netAmount: true }, where: { status: "CREDITED" } }),
       prisma.contentSubmission.count(),
       prisma.publishedPost.count(),
@@ -66,7 +67,8 @@ export const adminService = {
       pendingManualPayouts: pendingManualPayoutAgg._sum.netAmount ?? 0,
       pendingManualPayoutsCount: pendingManualPayoutAgg._count ?? 0,
       totalGMV: campaignFundSum._sum.campaignFund ?? 0,
-      totalPlatformFeesEarned: platformFeeSum._sum.platformFee ?? 0,
+      totalPlatformFeesEarned: campaignFundSum._sum.platformFee ?? 0,
+      totalEditorRewardPool: campaignFundSum._sum.editorRewardPool ?? 0,
       totalDisbursedToEditors: disbursedSum._sum.netAmount ?? 0,
       totalSubmissions,
       totalPublishedPosts,
@@ -208,7 +210,7 @@ export const adminService = {
   },
 
   async getRevenueAnalytics(timeframe = "monthly") {
-    const [rewards, approvedAgg, creditedAgg, totalCampaignFundAgg] = await Promise.all([
+    const [rewards, campaigns, approvedAgg, creditedAgg, totalCampaignFundAgg] = await Promise.all([
       prisma.reward.findMany({
         where: { status: { in: ["APPROVED", "CREDITED", "PENDING"] } },
         include: {
@@ -231,6 +233,18 @@ export const adminService = {
         },
         orderBy: { createdAt: "desc" },
       }),
+      prisma.campaign.findMany({
+        where: { status: { not: "CANCELLED" } },
+        select: {
+          id: true,
+          title: true,
+          campaignFund: true,
+          editorRewardPool: true,
+          platformFee: true,
+          createdAt: true,
+          creator: { select: { id: true, name: true } },
+        },
+      }),
       prisma.reward.aggregate({
         where: { status: "APPROVED" },
         _sum: { grossAmount: true, platformFee: true, netAmount: true },
@@ -242,12 +256,13 @@ export const adminService = {
         _count: true,
       }),
       prisma.campaign.aggregate({
-        _sum: { campaignFund: true },
+        where: { status: { not: "CANCELLED" } },
+        _sum: { campaignFund: true, platformFee: true, editorRewardPool: true },
       }),
     ]);
 
     const totalGMV = totalCampaignFundAgg._sum.campaignFund ?? 0;
-    const totalPlatformFees = (creditedAgg._sum.platformFee ?? 0) + (approvedAgg._sum.platformFee ?? 0);
+    const totalPlatformFees = totalCampaignFundAgg._sum.platformFee ?? 0;
     const totalDisbursedToEditors = creditedAgg._sum.netAmount ?? 0;
     const pendingManualPayouts = approvedAgg._sum.netAmount ?? 0;
     const settledRewards = rewards.filter((r) => r.status === "CREDITED" || r.status === "APPROVED");
@@ -346,12 +361,21 @@ export const adminService = {
       }
     }
 
+    campaigns.forEach((c) => {
+      const date = new Date(c.createdAt);
+      for (const bucket of chartBuckets) {
+        if (date >= bucket.startDate && date <= bucket.endDate) {
+          bucket.gross += c.campaignFund;
+          bucket.platformFee += c.platformFee;
+          break;
+        }
+      }
+    });
+
     settledRewards.forEach((r) => {
       const date = r.creditedAt ? new Date(r.creditedAt) : new Date(r.createdAt);
       for (const bucket of chartBuckets) {
         if (date >= bucket.startDate && date <= bucket.endDate) {
-          bucket.gross += r.grossAmount;
-          bucket.platformFee += r.platformFee;
           bucket.netPayout += r.netAmount;
           bucket.transactions += 1;
           break;
@@ -362,37 +386,48 @@ export const adminService = {
     const periodStart = chartBuckets.length > 0 ? chartBuckets[0].startDate : new Date(0);
     const periodEnd = chartBuckets.length > 0 ? chartBuckets[chartBuckets.length - 1].endDate : new Date();
 
+    const periodCampaigns = campaigns.filter((c) => {
+      const d = new Date(c.createdAt);
+      return d >= periodStart && d <= periodEnd;
+    });
+
     const periodRewards = settledRewards.filter((r) => {
       const d = r.creditedAt ? new Date(r.creditedAt) : new Date(r.createdAt);
       return d >= periodStart && d <= periodEnd;
     });
 
-    const periodGMV = periodRewards.reduce((sum, r) => sum + r.grossAmount, 0);
-    const periodPlatformFees = periodRewards.reduce((sum, r) => sum + r.platformFee, 0);
+    const periodGMV = periodCampaigns.reduce((sum, c) => sum + c.campaignFund, 0);
+    const periodPlatformFees = periodCampaigns.reduce((sum, c) => sum + c.platformFee, 0);
     const periodDisbursed = periodRewards.reduce((sum, r) => sum + r.netAmount, 0);
     const periodTransactionsCount = periodRewards.length;
-    const averageTransactionFee = periodTransactionsCount > 0
-      ? Math.round(periodPlatformFees / periodTransactionsCount)
+    const averageTransactionFee = periodCampaigns.length > 0
+      ? Math.round(periodPlatformFees / periodCampaigns.length)
       : 0;
 
-    const campaignRevenueMap = new Map<string, { id: string; title: string; creatorName: string; totalRevenue: number; totalDisbursed: number; transactionCount: number }>();
+    const campaignDisbursedMap = new Map<string, { totalDisbursed: number; transactionCount: number }>();
     settledRewards.forEach((r) => {
       const cId = r.campaignId;
-      const existing = campaignRevenueMap.get(cId) ?? {
-        id: cId,
-        title: r.campaign?.title ?? "Campaign",
-        creatorName: r.campaign?.creator?.name ?? "Creator",
-        totalRevenue: 0,
+      const existing = campaignDisbursedMap.get(cId) ?? {
         totalDisbursed: 0,
         transactionCount: 0,
       };
-      existing.totalRevenue += r.platformFee;
       existing.totalDisbursed += r.netAmount;
       existing.transactionCount += 1;
-      campaignRevenueMap.set(cId, existing);
+      campaignDisbursedMap.set(cId, existing);
     });
 
-    const topCampaigns = Array.from(campaignRevenueMap.values())
+    const topCampaigns = campaigns
+      .map((c) => {
+        const payoutStats = campaignDisbursedMap.get(c.id);
+        return {
+          id: c.id,
+          title: c.title,
+          creatorName: c.creator?.name ?? "Creator",
+          totalRevenue: c.platformFee,
+          totalDisbursed: payoutStats?.totalDisbursed ?? 0,
+          transactionCount: payoutStats?.transactionCount ?? 0,
+        };
+      })
       .sort((a, b) => b.totalRevenue - a.totalRevenue)
       .slice(0, 5);
 

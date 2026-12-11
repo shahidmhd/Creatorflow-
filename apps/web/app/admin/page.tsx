@@ -92,7 +92,7 @@ export default function AdminOverviewPage() {
           <p className="mt-4 text-2xl font-black tracking-[-0.05em] text-neutral-900">
             {loading ? "..." : formatPaise(stats?.totalGMV ?? 0)}
           </p>
-          <p className="mt-1 text-xs text-neutral-400">Total creator funds deposited into campaigns</p>
+          <p className="mt-1 text-xs text-neutral-400">Total campaign budgets + 15% platform fees</p>
         </article>
 
         {/* Platform Fees Earned */}
@@ -106,7 +106,7 @@ export default function AdminOverviewPage() {
           <p className="mt-4 text-2xl font-black tracking-[-0.05em] text-navy">
             {loading ? "..." : formatPaise(stats?.totalPlatformFeesEarned ?? 0)}
           </p>
-          <p className="mt-1 text-xs text-neutral-400">Platform commission earned from verified payouts</p>
+          <p className="mt-1 text-xs text-neutral-400">15% platform commission on campaign amounts</p>
         </article>
 
         {/* Disbursed to Editors */}
@@ -216,6 +216,8 @@ export default function AdminOverviewPage() {
                       <span>{campaign.socialPlatform}</span>
                       <span>•</span>
                       <span>Fund: <strong className="text-neutral-800">{formatPaise(campaign.campaignFund)}</strong></span>
+                      <span>•</span>
+                      <span>Fee (15%): <strong className="text-navy">{formatPaise(campaign.platformFee)}</strong></span>
                       <span>•</span>
                       <span>{campaign._count?.submissions ?? 0} submissions</span>
                     </div>

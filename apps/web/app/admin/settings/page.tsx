@@ -50,7 +50,7 @@ export default function AdminSettingsPage() {
             <h2 className="text-lg font-black text-neutral-900">Platform Fee Rate</h2>
           </div>
           <p className="text-xs text-neutral-500">
-            Default platform cut taken from the gross campaign reward upon verification. Editors receive the remaining fraction.
+            Additional fee percentage added on top of each campaign&apos;s editor reward budget at launch. Editors receive 100% of their verified earnings.
           </p>
         </div>
 
@@ -66,7 +66,7 @@ export default function AdminSettingsPage() {
               onChange={(e) => setFeePercentage(e.target.value)}
               className="w-32 rounded-xl border border-navy/10 bg-surface px-4 py-2 text-sm font-black outline-none focus:border-navy text-navy"
             />
-            <span className="text-sm font-semibold text-neutral-600">% Gross Reward</span>
+            <span className="text-sm font-semibold text-neutral-600">% Added on Campaign Budget</span>
           </div>
         </div>
 

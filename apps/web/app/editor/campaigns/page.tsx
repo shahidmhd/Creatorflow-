@@ -146,13 +146,6 @@ export default function EditorBrowseCampaignsPage() {
                     <CheckCircle2 size={13} className="text-sky-400 fill-sky-400/20" />
                   </span>
                 )}
-
-                {featured.videoUrl && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/25 px-3 py-1 backdrop-blur-md border border-sky-400/40 text-sky-200">
-                    <Video size={13} className="text-sky-300" />
-                    <span>Raw Footage Ready</span>
-                  </span>
-                )}
               </div>
 
               {/* Title & Description */}

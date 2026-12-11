@@ -32,28 +32,24 @@ export function HeroSectionExact() {
 
               <span className="h-2 w-2 animate-pulse rounded-full bg-blue-600" />
 
-              <span>Long videos in. Short clips out.</span>
+              <span>For brands, editors and creators</span>
             </div>
 
             {/* Headline */}
             <h1 className="text-4xl font-black leading-[1.15] tracking-[-0.03em] text-neutral-950 dark:text-white sm:text-5xl lg:text-[4.2rem]">
 
-              Every great <br className="hidden sm:inline" />
+              Your distribution network <br className="hidden sm:inline" />
 
-              moment deserves <br className="hidden sm:inline" />
-
-              a{" "}
-
-              <span className="inline-block bg-gradient-to-r from-[#2b4c9b] via-[#476ec7] to-[#749bf2] dark:from-[#6d94f0] dark:to-[#9cbaff] bg-clip-text pb-1 px-1.5 font-black italic text-transparent">
-                second life
+              <span className="inline-block bg-gradient-to-r from-[#2b4d9e] via-[#476ec7] to-[#749bf2] dark:from-[#6d94f0] dark:to-[#9cbaff] bg-clip-text pb-1 px-1.5 font-black italic text-transparent">
+                of editors and creators
               </span>
 
             </h1>
 
             {/* Description */}
-            <p className="mx-auto max-w-xl text-sm font-medium leading-relaxed text-neutral-600 dark:text-neutral-300 sm:text-base">
+            <p className="mx-auto max-w-2xl text-sm font-medium leading-relaxed text-neutral-600 dark:text-neutral-300 sm:text-base">
 
-              Got a long video, like a podcast or a talk? Editors on Reviral cut it into short clips and post them online. You set a budget and pay only for the views those clips really get.
+              Launch a campaign and let editors clip your videos or creators promote your product across their pages. Pay only for verified views.
 
             </p>
 

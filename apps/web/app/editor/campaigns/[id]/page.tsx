@@ -272,10 +272,10 @@ export default function EditorCampaignDetailPage() {
       </Link>
 
       <div className="rounded-2xl border border-navy/10 bg-white overflow-hidden shadow-sm space-y-6">
-        {/* Full Campaign Thumbnail or Dummy Image */}
+        {/* Full Campaign Thumbnail or Dummy Image (no overlays) */}
         <div
-          className={`relative w-full overflow-hidden bg-neutral-950 ${
-            campaign.thumbnail && !imgError ? "flex items-center justify-center" : "aspect-video"
+          className={`relative w-full overflow-hidden bg-neutral-100 border-b border-navy/10 ${
+            campaign.thumbnail && !imgError ? "flex items-center justify-center" : "aspect-video bg-neutral-950"
           }`}
         >
           {campaign.thumbnail && !imgError ? (
@@ -293,20 +293,6 @@ export default function EditorCampaignDetailPage() {
               platform={campaign.socialPlatform}
             />
           )}
-
-          <div className="absolute right-4 top-4 flex items-center gap-1.5 rounded-full bg-black/75 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-md border border-white/10 shadow-xs">
-            {campaign.socialPlatform === "YouTube" ? (
-              <span className="flex items-center gap-1.5">
-                <Youtube size={14} className="text-red-500 fill-red-500" />
-                <span>YouTube</span>
-              </span>
-            ) : (
-              <span className="flex items-center gap-1.5">
-                <Instagram size={14} className="text-pink-400" />
-                <span>Instagram</span>
-              </span>
-            )}
-          </div>
         </div>
 
         <div className="p-6 pt-0 space-y-6">
@@ -323,8 +309,16 @@ export default function EditorCampaignDetailPage() {
                     <Scissors size={11} /> Clipping
                   </span>
                 )}
+                <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 border border-black/10 px-2.5 py-0.5 text-[10px] font-bold text-neutral-800">
+                  {campaign.socialPlatform === "YouTube" ? (
+                    <Youtube size={11} className="text-red-500" />
+                  ) : (
+                    <Instagram size={11} className="text-pink-500" />
+                  )}
+                  <span>{campaign.socialPlatform}</span>
+                </span>
                 <span className="text-xs font-bold text-neutral-400 uppercase tracking-wider">
-                  {campaign.category} • {campaign.socialPlatform}
+                  {campaign.category}
                 </span>
               </div>
               <h1 className="text-2xl font-black text-neutral-900 mt-1">{campaign.title}</h1>

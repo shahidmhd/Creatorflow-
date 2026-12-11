@@ -528,14 +528,15 @@ export function CampaignCard({
       className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white p-3.5 shadow-xs hover:border-[#01173b]/40 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 dark:border-white/10 dark:bg-[#071329] dark:hover:border-white/20"
     >
       <div>
-        {/* 16:9 Thumbnail or Dummy Image */}
-        <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-neutral-900 border border-[#e5e7eb] dark:border-white/10">
+        {/* 16:9 Unobstructed Thumbnail or Dummy Image */}
+        <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-neutral-100 dark:bg-neutral-900 border border-[#e5e7eb] dark:border-white/10 flex items-center justify-center">
           {campaign.thumbnail && !imgError ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
             <img
               src={campaign.thumbnail}
               alt={campaign.title}
               onError={() => setImgError(true)}
-              className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+              className="h-full w-full object-contain transition duration-300 group-hover:scale-[1.03]"
             />
           ) : (
             <CampaignDummyThumbnail
@@ -544,47 +545,41 @@ export function CampaignCard({
               platform={campaign.socialPlatform}
             />
           )}
+        </div>
 
-          {/* Platform Badge Overlay with Lucide Icons */}
-          <div className="absolute right-2.5 top-2.5 flex items-center gap-1.5 rounded-full bg-black/80 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-md border border-[#e5e7eb]/20 shadow-xs">
+        {/* Classification, Platform & Brief Metadata Strip (Below Thumbnail) */}
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          {campaign.campaignType === "UGC" ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#dbe4ff] px-2.5 py-0.5 text-[10px] font-black text-[#1e3a8a]">
+              <CircleDot size={10} className="shrink-0" />
+              <span>Creator · UGC</span>
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#2b52b8] px-2.5 py-0.5 text-[10px] font-black text-white">
+              <Scissors size={10} className="shrink-0" />
+              <span>Clipping</span>
+            </span>
+          )}
+
+          <span className="inline-flex items-center gap-1 rounded-full border border-[#e5e7eb] bg-neutral-100 px-2.5 py-0.5 text-[10px] font-bold text-neutral-800 dark:border-white/15 dark:bg-white/10 dark:text-white">
             {campaign.socialPlatform === "YouTube" ? (
-              <span className="flex items-center gap-1.5 text-white">
-                <Youtube size={13} className="text-white fill-current" />
+              <>
+                <Youtube size={10} className="text-red-500 shrink-0" />
                 <span>YouTube</span>
-              </span>
+              </>
             ) : (
-              <span className="flex items-center gap-1.5 text-white">
-                <Instagram size={13} className="text-[#e5e7eb]" />
+              <>
+                <Instagram size={10} className="text-pink-500 shrink-0" />
                 <span>Instagram</span>
-              </span>
+              </>
             )}
-          </div>
+          </span>
 
-          {/* Campaign Classification & Brief/Footage Badges (Top-Left) */}
-          <div className="absolute left-2.5 top-2.5 flex items-center gap-1.5 flex-wrap max-w-[68%]">
-            {campaign.campaignType === "UGC" ? (
-              <div className="inline-flex items-center gap-1 rounded-full bg-[#dbe4ff] px-2.5 py-1 text-[10px] font-black text-[#1e3a8a] border border-white/60 shadow-xs">
-                <CircleDot size={11} className="shrink-0" />
-                <span>Creator · UGC</span>
-              </div>
-            ) : (
-              <div className="inline-flex items-center gap-1 rounded-full bg-[#2b52b8] px-2.5 py-1 text-[10px] font-black text-white border border-white/20 shadow-xs">
-                <Scissors size={11} className="shrink-0" />
-                <span>Clipping</span>
-              </div>
-            )}
-
-            {campaign.videoUrl ? (
-              <div className="inline-flex items-center gap-1 rounded-full bg-[#0c142b]/90 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md border border-white/20 shadow-xs">
-                <Video size={11} className="text-[#e5e7eb]" />
-                <span>Footage Ready</span>
-              </div>
-            ) : campaign.campaignType === "UGC" ? (
-              <div className="inline-flex items-center gap-1 rounded-full bg-[#0c142b]/90 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md border border-white/20 shadow-xs">
-                <span>Product brief</span>
-              </div>
-            ) : null}
-          </div>
+          {campaign.campaignType === "UGC" && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#0c142b] px-2.5 py-0.5 text-[10px] font-bold text-white dark:bg-white/15">
+              <span>Product brief</span>
+            </span>
+          )}
         </div>
 
         {/* Creator Info Row */}
